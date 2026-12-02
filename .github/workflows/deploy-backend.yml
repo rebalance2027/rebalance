@@ -38,15 +38,35 @@ jobs:
     environment: production
     steps:
       - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          port: ${{ secrets.EC2_SSH_PORT || 22 }}
-          script: |
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_SSH_PORT: ${{ secrets.EC2_SSH_PORT }}
+          EC2_APP_DIR: ${{ secrets.EC2_APP_DIR }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
+
+          if printf '%s' "$EC2_SSH_KEY" | grep -q 'BEGIN '; then
+            printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$EC2_SSH_KEY" | tr -d ' \t\r\n' | base64 -d > ~/.ssh/deploy_key
+          fi
+          chmod 600 ~/.ssh/deploy_key
+
+          ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null || {
+            echo "ERROR: EC2_SSH_KEY is not a valid SSH private key."
+            exit 1
+          }
+
+          PORT="${EC2_SSH_PORT:-22}"
+          APP_DIR="${EC2_APP_DIR:-/var/www/rebalance}"
+
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "${EC2_USER}@${EC2_HOST}" "APP_DIR='$APP_DIR' bash -s" <<'EOF'
             set -euo pipefail
-            APP_DIR="${{ secrets.EC2_APP_DIR || '/var/www/rebalance' }}"
             cd "$APP_DIR"
             git fetch origin main
             git checkout main
@@ -67,3 +87,4 @@ jobs:
             echo ""
             curl -fsS http://127.0.0.1:5000/api/health/ready
             echo ""
+          EOF
