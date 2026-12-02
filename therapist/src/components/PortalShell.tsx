@@ -39,18 +39,21 @@ const titles: Record<string, { title: string; subtitle: string }> = {
   },
 };
 
+const PUBLIC_AUTH_PATHS = new Set(['/login', '/forgot-password', '/reset-password']);
+
 export default function PortalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [session, setSession] = useState<TherapistSession | null>(null);
+  const isPublicAuthPage = PUBLIC_AUTH_PATHS.has(pathname);
 
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (pathname === '/login') {
+    if (isPublicAuthPage) {
       setSession(null);
       return;
     }
@@ -62,9 +65,12 @@ export default function PortalShell({ children }: { children: React.ReactNode })
         const res = await api.get('/therapist-auth/me');
         if (!mounted) return;
         setSession(res.data);
-      } catch {
+      } catch (error: any) {
         if (!mounted) return;
         setSession(null);
+        if (error?.response?.status === 401 || error?.response?.status === 403) {
+          router.replace('/login?reason=unauthorized');
+        }
       }
     };
 
@@ -72,7 +78,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
     return () => {
       mounted = false;
     };
-  }, [pathname]);
+  }, [isPublicAuthPage, pathname, router]);
 
   const initials = session?.therapist?.name?.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'RT';
   const activeView = useMemo(() => {
@@ -83,7 +89,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
     };
   }, [pathname]);
 
-  if (pathname === '/login') return <>{children}</>;
+  if (isPublicAuthPage) return <>{children}</>;
 
   const logout = async () => {
     try {

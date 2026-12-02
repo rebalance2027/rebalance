@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getApiBaseUrl } from './src/lib/runtime';
-import { CSRF_HEADER_NAME } from '../shared/auth';
+import { getApiBaseUrl } from './lib/runtime';
+import { CSRF_HEADER_NAME } from '../../shared/auth';
+
+const PUBLIC_AUTH_PATHS = new Set(['/login', '/forgot-password', '/reset-password']);
 
 const hasTherapistCookies = (request: NextRequest) => {
   const accessToken = request.cookies.get('therapistAccessToken')?.value;
@@ -64,8 +66,8 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAuthenticated = hasTherapistCookies(request);
 
-  if (pathname === '/login') {
-    if (isAuthenticated) {
+  if (PUBLIC_AUTH_PATHS.has(pathname)) {
+    if (pathname === '/login' && isAuthenticated) {
       const { isValid } = await resolveTherapistAuth(request);
       if (isValid) return NextResponse.redirect(new URL('/availability', request.url));
     }
@@ -93,6 +95,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|_next/static|_next/image|images|favicon.ico).*)',
   ],
 };
