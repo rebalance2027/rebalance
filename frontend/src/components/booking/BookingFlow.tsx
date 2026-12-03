@@ -8,7 +8,7 @@ import {
     Video, Phone, MessageCircle, Lock, Globe, Clock,
     Loader2, CheckCircle2, Tag, ChevronDown, ShieldCheck, Calendar, User, Mail,
     Sunrise, Sun, Sunset, ChevronLeft, ChevronRight, FileText,
-    AlertCircle, RotateCcw, Sparkles, LogIn, UserPlus, Eye, EyeOff, ArrowRight
+    AlertCircle, RotateCcw, Sparkles, LogIn, UserPlus, Eye, EyeOff
 } from 'lucide-react';
 import { getApiBaseUrl, unwrapApiData } from '@/lib/runtime';
 import { CSRF_HEADER_NAME, ensureCsrfToken } from '@/lib/auth';
@@ -82,6 +82,7 @@ export default function BookingFlow({
     const [showCoupon, setShowCoupon] = useState(false);
     const [knownSlotsMap, setKnownSlotsMap] = useState<Record<string, string[]>>({});
     const dateScrollRef = useRef<HTMLDivElement>(null);
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
     const scrollDates = (direction: 'left' | 'right') => {
         if (dateScrollRef.current) {
             dateScrollRef.current.scrollBy({ left: direction === 'left' ? -240 : 240, behavior: 'smooth' });
@@ -343,6 +344,16 @@ export default function BookingFlow({
         const timer = setTimeout(() => setResendCooldown((p) => p - 1), 1000);
         return () => clearTimeout(timer);
     }, [resendCooldown]);
+
+    useEffect(() => {
+        scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    }, [step, authTab, otpActive]);
+
+    useEffect(() => {
+        if (signupError || loginError || otpError || errors.general || errors.payment) {
+            scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }, [signupError, loginError, otpError, errors.general, errors.payment]);
 
     const handleAuthLogin = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
@@ -727,14 +738,14 @@ export default function BookingFlow({
     };
 
     return (
-        <div className="relative z-10 flex flex-1 h-full w-full min-w-0 flex-col overflow-hidden bg-background lg:border lg:border-border/10 lg:bg-background/80 lg:backdrop-blur-2xl lg:min-h-[550px] lg:flex-row lg:rounded-[1.5rem] lg:shadow-[0_32px_80px_rgba(0,0,0,0.1)]">
+        <div className="relative z-10 flex flex-1 h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-background lg:border lg:border-border/10 lg:bg-background/80 lg:backdrop-blur-2xl lg:flex-row lg:rounded-[1.5rem] lg:shadow-[0_32px_80px_rgba(0,0,0,0.1)]">
 
             {/* ── Sidebar ── */}
             <div className="relative flex w-full min-w-0 shrink-0 flex-col overflow-hidden bg-primary p-3 pb-2 text-background lg:w-[230px] lg:p-7">
                 <div className="absolute -top-12 -right-12 w-44 h-44 bg-background/5 rounded-full blur-3xl hidden lg:block" />
                 <div className="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-black/10 to-transparent hidden lg:block" />
 
-                <div className="relative z-10 mb-2 pr-10 lg:mb-6 lg:pr-0">
+                <div className="relative z-10 mb-2 pr-12 lg:mb-6 lg:pr-0">
                     <div className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-background/15 text-background/90 text-[10px] font-bold uppercase tracking-widest mb-4">
                         <Lock className="w-3 h-3" /> Secure Booking
                     </div>
@@ -775,7 +786,7 @@ export default function BookingFlow({
             <div className="relative flex flex-1 flex-col bg-background min-h-0 overflow-hidden">
 
                 {/* Header */}
-                <div className="flex h-13 shrink-0 items-center justify-between border-b border-border/10 px-4 sm:px-6 lg:h-15 lg:px-8 py-3">
+                <div className="flex min-h-[3.25rem] shrink-0 items-center justify-between gap-2 border-b border-border/10 px-4 py-2.5 sm:px-6 lg:min-h-[3.75rem] lg:px-8 lg:pr-20">
                     <div className="flex items-center gap-2.5">
                         <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-tight text-primary">
                             {currentStepIndex + 1}/{activeStepsList.length}
@@ -815,7 +826,11 @@ export default function BookingFlow({
                 )}
 
                 {/* Scrollable content */}
-                <div className="flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-6">
+                <div
+                    ref={scrollContainerRef}
+                    data-lenis-prevent
+                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] scroll-pb-8 px-4 pb-6 pt-4 sm:px-6 lg:px-8 lg:pb-8 lg:pt-6"
+                >
 
                     {/* ── Step: Date & Time ── */}
                     {step === 'datetime' && (
@@ -1022,42 +1037,37 @@ export default function BookingFlow({
                                 </div>
                             </div>
 
-                            {/* Account Benefits Hint Card */}
-                            <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-primary/5 to-muted/20 p-4 shadow-sm">
-                                <div className="flex items-start justify-between gap-3 mb-2.5">
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-7 h-7 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
-                                            <Sparkles className="w-4 h-4" />
+                            {/* Account Benefits Hint Card (compact so form inputs stay above the fold) */}
+                            <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-muted/20 p-3 sm:p-3.5 shadow-sm">
+                                <div className="flex items-center justify-between gap-2 mb-2">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <div className="w-6 h-6 rounded-lg bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                                            <Sparkles className="w-3.5 h-3.5" />
                                         </div>
-                                        <div>
-                                            <h4 className="text-xs font-black uppercase tracking-wide text-foreground">
-                                                Why create an account with us?
-                                            </h4>
-                                            <p className="text-[11px] text-muted-foreground">
-                                                Unlock client perks or continue as a guest anytime
-                                            </p>
-                                        </div>
+                                        <h4 className="text-[11px] font-black uppercase tracking-wide text-foreground truncate">
+                                            Why create an account?
+                                        </h4>
                                     </div>
-                                    <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-primary bg-primary/15 px-2 py-0.5 rounded-full shrink-0">
-                                        Recommended
+                                    <span className="inline-flex items-center text-[9px] font-black uppercase tracking-widest text-primary bg-primary/15 px-2 py-0.5 rounded-full shrink-0">
+                                        Free
                                     </span>
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-foreground/80">
-                                    <div className="flex items-start gap-2 bg-background/60 dark:bg-background/40 backdrop-blur-xs p-2 rounded-xl border border-border/20">
-                                        <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                                        <span className="text-[11px] leading-tight"><strong>Client Dashboard:</strong> Track sessions & 1-click video joins</span>
+                                <div className="grid grid-cols-2 gap-1.5 text-[11px] text-foreground/80">
+                                    <div className="flex items-center gap-1.5 bg-background/60 px-2 py-1.5 rounded-lg border border-border/20 min-w-0">
+                                        <CheckCircle2 className="w-3 h-3 text-primary shrink-0" />
+                                        <span className="truncate"><strong>Dashboard:</strong> 1-click joins</span>
                                     </div>
-                                    <div className="flex items-start gap-2 bg-background/60 dark:bg-background/40 backdrop-blur-xs p-2 rounded-xl border border-border/20">
-                                        <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                                        <span className="text-[11px] leading-tight"><strong>Easy Receipts:</strong> Official receipts for reimbursement</span>
+                                    <div className="flex items-center gap-1.5 bg-background/60 px-2 py-1.5 rounded-lg border border-border/20 min-w-0">
+                                        <CheckCircle2 className="w-3 h-3 text-primary shrink-0" />
+                                        <span className="truncate"><strong>Receipts:</strong> Easy invoices</span>
                                     </div>
-                                    <div className="flex items-start gap-2 bg-background/60 dark:bg-background/40 backdrop-blur-xs p-2 rounded-xl border border-border/20">
-                                        <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                                        <span className="text-[11px] leading-tight"><strong>Self-Rescheduling:</strong> Manage bookings easily anytime</span>
+                                    <div className="flex items-center gap-1.5 bg-background/60 px-2 py-1.5 rounded-lg border border-border/20 min-w-0">
+                                        <CheckCircle2 className="w-3 h-3 text-primary shrink-0" />
+                                        <span className="truncate"><strong>Reschedule:</strong> Anytime</span>
                                     </div>
-                                    <div className="flex items-start gap-2 bg-background/60 dark:bg-background/40 backdrop-blur-xs p-2 rounded-xl border border-border/20">
-                                        <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                                        <span className="text-[11px] leading-tight"><strong>100% Confidential:</strong> Bank-grade encryption & privacy</span>
+                                    <div className="flex items-center gap-1.5 bg-background/60 px-2 py-1.5 rounded-lg border border-border/20 min-w-0">
+                                        <CheckCircle2 className="w-3 h-3 text-primary shrink-0" />
+                                        <span className="truncate"><strong>Private:</strong> Encrypted</span>
                                     </div>
                                 </div>
                             </div>
@@ -1067,38 +1077,37 @@ export default function BookingFlow({
                                 <button
                                     type="button"
                                     onClick={() => { setAuthTab('signup'); setSignupError(''); setLoginError(''); }}
-                                    className={`py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                                    className={`min-h-[40px] py-2 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
                                         authTab === 'signup'
                                             ? 'bg-background text-foreground shadow-sm font-extrabold border border-border/30'
                                             : 'text-muted-foreground hover:text-foreground'
                                     }`}
                                 >
-                                    <UserPlus className="w-3.5 h-3.5 text-primary" />
+                                    <UserPlus className="w-3.5 h-3.5 text-primary shrink-0" />
                                     <span className="truncate">Sign Up</span>
-                                    <span className="hidden md:inline-block text-[9px] bg-primary/10 text-primary font-bold px-1.5 py-0.5 rounded-full">Free</span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => { setAuthTab('login'); setSignupError(''); setLoginError(''); }}
-                                    className={`py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                                    className={`min-h-[40px] py-2 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
                                         authTab === 'login'
                                             ? 'bg-background text-foreground shadow-sm font-extrabold border border-border/30'
                                             : 'text-muted-foreground hover:text-foreground'
                                     }`}
                                 >
-                                    <LogIn className="w-3.5 h-3.5 text-primary" />
+                                    <LogIn className="w-3.5 h-3.5 text-primary shrink-0" />
                                     <span className="truncate">Log In</span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => { setAuthTab('guest'); setSignupError(''); setLoginError(''); }}
-                                    className={`py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                                    className={`min-h-[40px] py-2 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
                                         authTab === 'guest'
                                             ? 'bg-background text-foreground shadow-sm font-extrabold border border-border/30'
                                             : 'text-muted-foreground hover:text-foreground'
                                     }`}
                                 >
-                                    <User className="w-3.5 h-3.5 text-primary" />
+                                    <User className="w-3.5 h-3.5 text-primary shrink-0" />
                                     <span className="truncate">Guest</span>
                                 </button>
                             </div>
@@ -1106,61 +1115,77 @@ export default function BookingFlow({
                             {/* Tab Panel: Sign Up */}
                             {authTab === 'signup' && (
                                 !otpActive ? (
-                                    <div className="rounded-2xl border border-border/25 overflow-hidden shadow-sm bg-background p-4 space-y-3.5">
-                                        <div className="border-b border-border/15 pb-2.5">
-                                            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Create Your Account</h4>
-                                            <p className="text-[11px] text-muted-foreground mt-0.5">Quick setup — takes less than 30 seconds</p>
+                                    <div className="rounded-2xl border border-border/25 shadow-sm bg-background p-4 space-y-3">
+                                        <div className="flex items-center justify-between gap-2 border-b border-border/15 pb-2">
+                                            <div>
+                                                <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Create Your Account</h4>
+                                                <p className="text-[11px] text-muted-foreground mt-0.5">Quick setup — takes less than 30 seconds</p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={handleContinueAsGuest}
+                                                className="shrink-0 text-[11px] font-bold text-primary hover:underline"
+                                            >
+                                                Guest instead →
+                                            </button>
                                         </div>
 
                                         {signupError && (
-                                            <div className="flex items-center gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-xl text-xs font-semibold text-destructive">
+                                            <div role="alert" className="flex items-center gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-xl text-xs font-semibold text-destructive">
                                                 <AlertCircle className="w-4 h-4 shrink-0" />
                                                 <span>{signupError}</span>
                                             </div>
                                         )}
 
-                                        <form onSubmit={handleAuthRegister} className="space-y-3">
+                                        <form onSubmit={handleAuthRegister} noValidate className="space-y-3">
                                             <div className="space-y-1">
-                                                <label className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                                <label htmlFor="booking-signup-name" className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                                                     <User className="w-3 h-3" /> Full Name
                                                 </label>
                                                 <Input
+                                                    id="booking-signup-name"
+                                                    autoComplete="name"
                                                     placeholder="e.g. Priya Sharma"
                                                     value={signupName}
                                                     onChange={(e) => { setSignupName(e.target.value); if (signupError) setSignupError(''); }}
-                                                    className="h-10 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background"
+                                                    className="h-11 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background"
                                                 />
                                             </div>
 
                                             <div className="space-y-1">
-                                                <label className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                                <label htmlFor="booking-signup-email" className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                                                     <Mail className="w-3 h-3" /> Email Address
                                                 </label>
                                                 <Input
+                                                    id="booking-signup-email"
                                                     type="email"
+                                                    autoComplete="email"
                                                     placeholder="you@email.com"
                                                     value={signupEmail}
                                                     onChange={(e) => { setSignupEmail(e.target.value); if (signupError) setSignupError(''); }}
-                                                    className="h-10 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background"
+                                                    className="h-11 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background"
                                                 />
                                             </div>
 
                                             <div className="space-y-1">
-                                                <label className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                                <label htmlFor="booking-signup-password" className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                                                     <Lock className="w-3 h-3" /> Password
                                                 </label>
                                                 <div className="relative">
                                                     <Input
+                                                        id="booking-signup-password"
                                                         type={showSignupPassword ? 'text' : 'password'}
+                                                        autoComplete="new-password"
                                                         placeholder="At least 8 characters"
                                                         value={signupPassword}
                                                         onChange={(e) => { setSignupPassword(e.target.value); if (signupError) setSignupError(''); }}
-                                                        className="h-10 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background pr-10"
+                                                        className="h-11 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background pr-11"
                                                     />
                                                     <button
                                                         type="button"
+                                                        aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
                                                         onClick={() => setShowSignupPassword(!showSignupPassword)}
-                                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
+                                                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-2"
                                                         tabIndex={-1}
                                                     >
                                                         {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1168,56 +1193,40 @@ export default function BookingFlow({
                                                 </div>
                                                 <p className="text-[10px] text-muted-foreground/80">We&apos;ll send a 6-digit verification code to your email.</p>
                                             </div>
-
-                                            <div className="pt-2 flex flex-col sm:flex-row items-center gap-2.5">
-                                                <Button
-                                                    type="submit"
-                                                    disabled={signupLoading || !signupName.trim() || !signupEmail.trim() || signupPassword.length < 8}
-                                                    loading={signupLoading}
-                                                    loadingText="Creating account…"
-                                                    className="w-full sm:flex-1 h-10 rounded-xl text-xs font-black uppercase tracking-wide bg-primary text-background shadow-sm hover:opacity-90"
-                                                >
-                                                    <UserPlus className="w-3.5 h-3.5 mr-1.5" />
-                                                    Sign Up & Continue
-                                                </Button>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleContinueAsGuest}
-                                                    className="text-xs font-bold text-muted-foreground hover:text-foreground underline decoration-dotted transition-colors py-1 px-2"
-                                                >
-                                                    Skip for now & continue as Guest →
-                                                </button>
-                                            </div>
+                                            <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">Submit</button>
                                         </form>
                                     </div>
                                 ) : (
-                                    <div className="rounded-2xl border-2 border-primary/30 overflow-hidden shadow-md bg-background p-5 space-y-4 animate-in fade-in duration-300">
+                                    <div className="rounded-2xl border-2 border-primary/30 shadow-md bg-background p-4 sm:p-5 space-y-4 animate-in fade-in duration-300">
                                         <div className="flex items-center gap-3">
                                             <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
                                                 <Mail className="w-5 h-5" />
                                             </div>
-                                            <div>
+                                            <div className="min-w-0">
                                                 <h4 className="text-sm font-bold text-foreground">Verify Your Email</h4>
-                                                <p className="text-xs text-muted-foreground">
+                                                <p className="text-xs text-muted-foreground truncate">
                                                     We sent a 6-digit code to <strong className="text-foreground">{otpEmail}</strong>
                                                 </p>
                                             </div>
                                         </div>
 
                                         {otpError && (
-                                            <div className="flex items-center gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-xl text-xs font-semibold text-destructive">
+                                            <div role="alert" className="flex items-center gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-xl text-xs font-semibold text-destructive">
                                                 <AlertCircle className="w-4 h-4 shrink-0" />
                                                 <span>{otpError}</span>
                                             </div>
                                         )}
 
-                                        <form onSubmit={handleAuthVerifyOtp} className="space-y-4">
+                                        <form onSubmit={handleAuthVerifyOtp} noValidate className="space-y-4">
                                             <div>
-                                                <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mb-1.5">
+                                                <label htmlFor="booking-otp-code" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mb-1.5">
                                                     6-Digit Verification Code
                                                 </label>
                                                 <Input
+                                                    id="booking-otp-code"
                                                     type="text"
+                                                    inputMode="numeric"
+                                                    autoComplete="one-time-code"
                                                     maxLength={6}
                                                     autoFocus
                                                     placeholder="123456"
@@ -1227,43 +1236,24 @@ export default function BookingFlow({
                                                 />
                                             </div>
 
-                                            <div className="flex items-center justify-between text-xs">
+                                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                                                 <button
                                                     type="button"
                                                     disabled={resendCooldown > 0}
                                                     onClick={handleResendOtp}
-                                                    className="text-primary font-bold hover:underline disabled:text-muted-foreground disabled:no-underline"
+                                                    className="text-primary font-bold hover:underline disabled:text-muted-foreground disabled:no-underline py-1"
                                                 >
                                                     {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend Code'}
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => { setOtpActive(false); setOtpError(''); }}
-                                                    className="text-muted-foreground hover:text-foreground text-[11px]"
+                                                    className="text-muted-foreground hover:text-foreground text-[11px] py-1"
                                                 >
                                                     Change Email
                                                 </button>
                                             </div>
-
-                                            <div className="pt-1 flex flex-col sm:flex-row items-center gap-2.5">
-                                                <Button
-                                                    type="submit"
-                                                    disabled={otpLoading || otpCode.trim().length !== 6}
-                                                    loading={otpLoading}
-                                                    loadingText="Verifying…"
-                                                    className="w-full sm:flex-1 h-10 rounded-xl text-xs font-black uppercase tracking-wide bg-primary text-background shadow-sm"
-                                                >
-                                                    <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-                                                    Verify & Continue
-                                                </Button>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleContinueAsGuest}
-                                                    className="text-xs font-bold text-muted-foreground hover:text-foreground underline decoration-dotted transition-colors py-1 px-2"
-                                                >
-                                                    Skip verification & book as Guest →
-                                                </button>
-                                            </div>
+                                            <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">Submit</button>
                                         </form>
                                     </div>
                                 )
@@ -1271,36 +1261,47 @@ export default function BookingFlow({
 
                             {/* Tab Panel: Log In */}
                             {authTab === 'login' && (
-                                <div className="rounded-2xl border border-border/25 overflow-hidden shadow-sm bg-background p-4 space-y-3.5">
-                                    <div className="border-b border-border/15 pb-2.5">
-                                        <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Welcome Back</h4>
-                                        <p className="text-[11px] text-muted-foreground mt-0.5">Sign in to book with your saved account</p>
+                                <div className="rounded-2xl border border-border/25 shadow-sm bg-background p-4 space-y-3">
+                                    <div className="flex items-center justify-between gap-2 border-b border-border/15 pb-2">
+                                        <div>
+                                            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Welcome Back</h4>
+                                            <p className="text-[11px] text-muted-foreground mt-0.5">Sign in to book with your saved account</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={handleContinueAsGuest}
+                                            className="shrink-0 text-[11px] font-bold text-primary hover:underline"
+                                        >
+                                            Guest instead →
+                                        </button>
                                     </div>
 
                                     {loginError && (
-                                        <div className="flex items-center gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-xl text-xs font-semibold text-destructive">
+                                        <div role="alert" className="flex items-center gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-xl text-xs font-semibold text-destructive">
                                             <AlertCircle className="w-4 h-4 shrink-0" />
                                             <span>{loginError}</span>
                                         </div>
                                     )}
 
-                                    <form onSubmit={handleAuthLogin} className="space-y-3">
+                                    <form onSubmit={handleAuthLogin} noValidate className="space-y-3">
                                         <div className="space-y-1">
-                                            <label className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                            <label htmlFor="booking-login-email" className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                                                 <Mail className="w-3 h-3" /> Email Address
                                             </label>
                                             <Input
+                                                id="booking-login-email"
                                                 type="email"
+                                                autoComplete="email"
                                                 placeholder="you@email.com"
                                                 value={loginEmail}
                                                 onChange={(e) => { setLoginEmail(e.target.value); if (loginError) setLoginError(''); }}
-                                                className="h-10 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background"
+                                                className="h-11 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background"
                                             />
                                         </div>
 
                                         <div className="space-y-1">
                                             <div className="flex items-center justify-between">
-                                                <label className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                                <label htmlFor="booking-login-password" className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                                                     <Lock className="w-3 h-3" /> Password
                                                 </label>
                                                 <a href="/forgot-password" target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold text-primary hover:underline">
@@ -1309,52 +1310,45 @@ export default function BookingFlow({
                                             </div>
                                             <div className="relative">
                                                 <Input
+                                                    id="booking-login-password"
                                                     type={showLoginPassword ? 'text' : 'password'}
+                                                    autoComplete="current-password"
                                                     placeholder="Your password"
                                                     value={loginPassword}
                                                     onChange={(e) => { setLoginPassword(e.target.value); if (loginError) setLoginError(''); }}
-                                                    className="h-10 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background pr-10"
+                                                    className="h-11 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background pr-11"
                                                 />
                                                 <button
                                                     type="button"
+                                                    aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
                                                     onClick={() => setShowLoginPassword(!showLoginPassword)}
-                                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-2"
                                                     tabIndex={-1}
                                                 >
                                                     {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                                 </button>
                                             </div>
                                         </div>
-
-                                        <div className="pt-2 flex flex-col sm:flex-row items-center gap-2.5">
-                                            <Button
-                                                type="submit"
-                                                disabled={loginLoading || !loginEmail.trim() || !loginPassword}
-                                                loading={loginLoading}
-                                                loadingText="Signing in…"
-                                                className="w-full sm:flex-1 h-10 rounded-xl text-xs font-black uppercase tracking-wide bg-primary text-background shadow-sm hover:opacity-90"
-                                            >
-                                                <LogIn className="w-3.5 h-3.5 mr-1.5" />
-                                                Log In & Continue
-                                            </Button>
-                                            <button
-                                                type="button"
-                                                onClick={handleContinueAsGuest}
-                                                className="text-xs font-bold text-muted-foreground hover:text-foreground underline decoration-dotted transition-colors py-1 px-2"
-                                            >
-                                                Continue as Guest instead →
-                                            </button>
-                                        </div>
+                                        <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">Submit</button>
                                     </form>
                                 </div>
                             )}
 
                             {/* Tab Panel: Continue as Guest */}
                             {authTab === 'guest' && (
-                                <div className="rounded-2xl border border-border/25 overflow-hidden shadow-sm bg-background p-4 space-y-3.5">
-                                    <div className="border-b border-border/15 pb-2.5">
-                                        <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Fast Guest Booking</h4>
-                                        <p className="text-[11px] text-muted-foreground mt-0.5">No password required · Instant session confirmation</p>
+                                <div className="rounded-2xl border border-border/25 shadow-sm bg-background p-4 space-y-3">
+                                    <div className="flex items-center justify-between gap-2 border-b border-border/15 pb-2">
+                                        <div>
+                                            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Fast Guest Booking</h4>
+                                            <p className="text-[11px] text-muted-foreground mt-0.5">No password required · Instant session confirmation</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setAuthTab('signup')}
+                                            className="shrink-0 text-[11px] font-bold text-primary hover:underline"
+                                        >
+                                            Sign up instead
+                                        </button>
                                     </div>
 
                                     <div className="rounded-xl bg-muted/30 p-3 text-xs text-muted-foreground space-y-1.5 border border-border/20">
@@ -1364,24 +1358,6 @@ export default function BookingFlow({
                                             <li>No password needed. Enter your details on the next step.</li>
                                             <li>You can always create a password later anytime with the same email.</li>
                                         </ul>
-                                    </div>
-
-                                    <div className="pt-2 flex flex-col sm:flex-row items-center gap-2.5">
-                                        <Button
-                                            type="button"
-                                            onClick={handleContinueAsGuest}
-                                            className="w-full sm:flex-1 h-10 rounded-xl text-xs font-black uppercase tracking-wide bg-primary text-background shadow-sm hover:opacity-90"
-                                        >
-                                            <ArrowRight className="w-3.5 h-3.5 mr-1.5" />
-                                            Continue to Details →
-                                        </Button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setAuthTab('signup')}
-                                            className="text-xs font-bold text-primary hover:underline transition-colors py-1 px-2"
-                                        >
-                                            Want an account? Sign up instead
-                                        </button>
                                     </div>
                                 </div>
                             )}
@@ -1843,12 +1819,13 @@ export default function BookingFlow({
 
                 {/* ── Footer ── */}
                 {step !== 'confirmed' && (
-                    <div className="mt-auto sticky bottom-0 flex w-full shrink-0 items-center justify-between border-t border-border/10 bg-background/98 px-4 py-3 backdrop-blur-sm sm:px-6 lg:px-8 lg:py-4">
+                    <div className="flex w-full shrink-0 items-center justify-between gap-2 border-t border-border/10 bg-background/98 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] backdrop-blur-sm sm:px-6 lg:px-8 lg:py-4">
                         <Button
+                            type="button"
                             variant="ghost"
                             onClick={prevStep}
                             disabled={step === 'datetime'}
-                            className={`h-10 text-xs font-bold text-muted-foreground hover:text-foreground ${step === 'datetime' ? 'invisible' : ''}`}
+                            className={`h-10 min-h-[44px] text-xs font-bold text-muted-foreground hover:text-foreground ${step === 'datetime' ? 'invisible' : ''}`}
                         >
                             ← Back
                         </Button>
@@ -1856,7 +1833,7 @@ export default function BookingFlow({
                         <div className="flex-1" />
 
                         {step === 'datetime' && time && (
-                            <Button onClick={handleNextStep} disabled={fetchingSlots} className="h-10 lg:h-11 rounded-xl px-6 text-xs font-black uppercase tracking-wide shadow-md">
+                            <Button onClick={handleNextStep} disabled={fetchingSlots} className="h-11 rounded-xl px-6 text-xs font-black uppercase tracking-wide shadow-md">
                                 Continue →
                             </Button>
                         )}
@@ -1866,14 +1843,14 @@ export default function BookingFlow({
                                 onClick={handleNextStep}
                                 disabled={
                                     authTab === 'signup'
-                                        ? (otpActive ? otpLoading || otpCode.trim().length !== 6 : signupLoading || !signupName.trim() || !signupEmail.trim() || signupPassword.length < 8)
+                                        ? (otpActive ? otpLoading : signupLoading)
                                         : authTab === 'login'
-                                        ? loginLoading || !loginEmail.trim() || !loginPassword
+                                        ? loginLoading
                                         : false
                                 }
                                 loading={authTab === 'signup' ? (otpActive ? otpLoading : signupLoading) : authTab === 'login' ? loginLoading : false}
                                 loadingText={authTab === 'signup' ? (otpActive ? 'Verifying…' : 'Creating…') : 'Signing in…'}
-                                className="h-10 lg:h-11 rounded-xl px-6 text-xs font-black uppercase tracking-wide shadow-md"
+                                className="h-11 rounded-xl px-5 sm:px-6 text-xs font-black uppercase tracking-wide shadow-md"
                             >
                                 {authTab === 'guest'
                                     ? 'Continue as Guest →'

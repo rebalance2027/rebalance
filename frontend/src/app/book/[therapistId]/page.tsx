@@ -55,7 +55,7 @@ export default function BookingFlowPage({ params }: { params: { therapistId: str
 
     if (loading) {
         return (
-            <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10 font-sans sm:px-6 sm:py-12">
+            <div className="relative flex min-h-[100dvh] items-center justify-center overflow-x-clip bg-background px-4 py-10 font-sans sm:px-6 sm:py-12">
                 <div className="absolute top-[-10%] left-[-10%] h-[40%] w-[40%] rounded-full bg-primary/5 blur-[120px]" />
                 <div className="absolute bottom-[-10%] right-[-10%] h-[40%] w-[40%] rounded-full bg-accent/5 blur-[120px]" />
                 <div className="relative z-10 w-full max-w-[850px]">
@@ -67,19 +67,19 @@ export default function BookingFlowPage({ params }: { params: { therapistId: str
 
     if (!therapist) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-background">
+            <div className="min-h-[100dvh] flex items-center justify-center bg-background">
                 <p className="text-xl text-muted-foreground font-heading italic">Therapist not found</p>
             </div>
         );
     }
 
     return (
-        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10 font-sans sm:px-6 sm:py-12">
+        <div className="relative flex min-h-[100dvh] items-center justify-center overflow-x-clip bg-background px-3 py-6 font-sans sm:px-6 sm:py-10">
             {/* Background Decor */}
-            <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 blur-[120px] rounded-full animate-pulse"></div>
-            <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/5 blur-[120px] rounded-full animate-pulse delay-700"></div>
+            <div className="pointer-events-none absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 blur-[120px] rounded-full animate-pulse"></div>
+            <div className="pointer-events-none absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/5 blur-[120px] rounded-full animate-pulse delay-700"></div>
 
-            <div className="relative z-10 w-full max-w-[850px] animate-in fade-in zoom-in-95 duration-700">
+            <div className="relative z-10 w-full max-w-[920px] lg:h-[min(86dvh,740px)] animate-in fade-in zoom-in-95 duration-700">
                 <BookingFlow
                     therapistId={therapist.id}
                     therapistName={therapist.name}
