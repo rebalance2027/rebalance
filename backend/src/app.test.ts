@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { hashToken, tokenMatchesHash } from './lib/security';
-import { authSchemas, bookingSchemas } from './validation/schemas';
+import { adminSchemas, authSchemas, bookingSchemas, therapistPortalSchemas } from './validation/schemas';
 import { notFoundHandler, requestContext, sendData, validate } from './lib/http';
 
 let isOriginAllowed: (origin?: string) => boolean;
@@ -79,6 +79,41 @@ describe('request validation schemas', () => {
         });
 
         expect(result.success).toBe(true);
+    });
+
+    it('validates therapist creation payloads and rejects missing portal email', () => {
+        const invalid = adminSchemas.createTherapist.safeParse({
+            name: 'Dr. Test',
+            credentials: 'MSc Psychology',
+            about: 'Experienced therapist',
+            price: 1500,
+            experienceYears: 5,
+            specialties: ['Anxiety'],
+            languages: ['English'],
+            sessionTypes: ['Video'],
+            portalAccess: { create: true },
+        });
+        expect(invalid.success).toBe(false);
+
+        const valid = adminSchemas.createTherapist.safeParse({
+            name: 'Dr. Test',
+            email: 'therapist@example.com',
+            credentials: 'MSc Psychology',
+            about: 'Experienced therapist',
+            price: 1500,
+            experienceYears: 5,
+            specialties: ['Anxiety'],
+            languages: ['English'],
+            sessionTypes: ['Video'],
+            portalAccess: { create: true },
+        });
+        expect(valid.success).toBe(true);
+    });
+
+    it('rejects out-of-range reviews, coupons, and weekly schedules', () => {
+        expect(adminSchemas.createReview.safeParse({ rating: 6, comment: 'Great' }).success).toBe(false);
+        expect(adminSchemas.couponCreate.safeParse({ code: 'A', discountPercentage: 120 }).success).toBe(false);
+        expect(therapistPortalSchemas.putWeeklySchedule.safeParse({ weeklyAvailability: [{ dayOfWeek: 9, slots: ['10:00'] }] }).success).toBe(false);
     });
 });
 

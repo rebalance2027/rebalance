@@ -11,7 +11,7 @@ import {
     DialogTitle,
     DialogFooter,
 } from '@/components/ui/dialog';
-import { emailPattern, getApiErrorMessage, getErrorMessages } from '@/lib/form-validation';
+import { PASSWORD_MIN_LENGTH, emailPattern, getApiErrorMessage, getErrorMessages } from '@/lib/form-validation';
 
 interface User {
     _id: string;
@@ -176,8 +176,8 @@ export default function UsersPage() {
 
         if (!createFormData.password.trim()) {
             errors.password = 'Password is required.';
-        } else if (createFormData.password.length < 6) {
-            errors.password = 'Password must be at least 6 characters.';
+        } else if (createFormData.password.length < PASSWORD_MIN_LENGTH) {
+            errors.password = `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
         }
 
         if (!createFormData.role) {

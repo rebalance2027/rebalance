@@ -18,7 +18,7 @@ const router = express.Router();
 router.use(protectTherapist);
 
 router.get('/weekly-schedule', getTherapistWeeklySchedule);
-router.put('/weekly-schedule', putTherapistWeeklySchedule);
+router.put('/weekly-schedule', validate(therapistPortalSchemas.putWeeklySchedule), putTherapistWeeklySchedule);
 router.get('/availability', getTherapistAvailabilityRange);
 router.put('/availability/:date', validate(therapistPortalSchemas.putAvailabilityForDate), putTherapistAvailabilityForDate);
 

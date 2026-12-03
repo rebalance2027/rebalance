@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { emailPattern, getApiErrorMessage, getErrorMessages } from '@/lib/form-validation';
+import { PASSWORD_MIN_LENGTH, emailPattern, getApiErrorMessage, getErrorMessages } from '@/lib/form-validation';
 
 interface TherapistAccount {
   _id: string;
@@ -119,8 +119,8 @@ export default function TherapistAccountsPage() {
     }
     if (!createForm.password.trim()) {
       errors.password = 'Password is required.';
-    } else if (createForm.password.length < 6) {
-      errors.password = 'Password must be at least 6 characters.';
+    } else if (createForm.password.length < PASSWORD_MIN_LENGTH) {
+      errors.password = `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
     }
 
     const messages = getErrorMessages(errors);
@@ -169,8 +169,8 @@ export default function TherapistAccountsPage() {
       errors.email = 'Enter a valid email address.';
     }
 
-    if (editForm.password.trim() && editForm.password.trim().length < 6) {
-      errors.password = 'Reset password must be at least 6 characters.';
+    if (editForm.password.trim() && editForm.password.trim().length < PASSWORD_MIN_LENGTH) {
+      errors.password = `Reset password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
     }
 
     const messages = getErrorMessages(errors);

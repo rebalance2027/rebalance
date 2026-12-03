@@ -40,7 +40,7 @@ const groupSlotsByPeriod = (slots: string[]) => {
 
 interface OrderData { orderId: string; amount: number; currency: string; bookingId: string; keyId?: string; }
 interface RazorpayResponse { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string; }
-interface BookingErrors { name?: string; email?: string; general?: string; payment?: string; }
+interface BookingErrors { name?: string; email?: string; reason?: string; notes?: string; general?: string; payment?: string; }
 interface ApiAuthError {
     response?: {
         data?: {
@@ -155,7 +155,10 @@ export default function BookingFlow({
 
     const handleApplyCoupon = useCallback(async (codeToApply?: string | React.MouseEvent) => {
         const code = typeof codeToApply === 'string' ? codeToApply : couponCode;
-        if (!code.trim()) return;
+        if (!code.trim()) {
+            setCouponStatus({ type: 'error', message: 'Enter a promo code.' });
+            return;
+        }
         setApplyingCoupon(true);
         setCouponStatus(null);
         if (typeof codeToApply === 'string') setCouponCode(codeToApply);
@@ -495,12 +498,13 @@ export default function BookingFlow({
     };
 
     const validateDetails = () => {
-        if (isAuthenticated) { setErrors((p) => ({ ...p, name: undefined, email: undefined })); return true; }
         const e: BookingErrors = {};
         if (!bookingDetails.name.trim()) e.name = 'Full name is required';
         else if (bookingDetails.name.trim().length < 2) e.name = 'Name must be at least 2 characters';
         if (!bookingDetails.email.trim()) e.email = 'Email is required';
-        else if (!emailPattern.test(bookingDetails.email)) e.email = 'Please enter a valid email';
+        else if (!emailPattern.test(bookingDetails.email.trim())) e.email = 'Please enter a valid email';
+        if (bookingDetails.reason.trim().length > 1000) e.reason = 'Reason must be 1000 characters or fewer';
+        if (bookingDetails.notes.trim().length > 1000) e.notes = 'Notes must be 1000 characters or fewer';
         setErrors(e);
         return !Object.keys(e).length;
     };
@@ -1449,56 +1453,70 @@ export default function BookingFlow({
                                 <div className="bg-background p-4 space-y-3">
                                     {/* Name */}
                                     <div className="space-y-1.5">
-                                        <label className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                        <label htmlFor="booking-details-name" className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                                             <User className="w-3 h-3" /> Full Name
                                         </label>
                                         <Input
+                                            id="booking-details-name"
+                                            autoComplete="name"
                                             placeholder="Your full name"
                                             value={bookingDetails.name}
                                             onChange={e => { setBookingDetails({ ...bookingDetails, name: e.target.value }); if (errors.name) setErrors(p => ({ ...p, name: undefined })); }}
+                                            aria-invalid={Boolean(errors.name)}
                                             className={`h-11 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background transition-colors ${errors.name ? 'border-destructive bg-destructive/5' : ''}`}
                                         />
                                         {errors.name && <p className="text-xs text-destructive font-semibold">{errors.name}</p>}
                                     </div>
                                     {/* Email */}
                                     <div className="space-y-1.5">
-                                        <label className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                        <label htmlFor="booking-details-email" className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                                             <Mail className="w-3 h-3" /> Email Address
                                         </label>
                                         <Input
+                                            id="booking-details-email"
                                             type="email"
+                                            autoComplete="email"
                                             placeholder="you@email.com"
                                             value={bookingDetails.email}
                                             onChange={e => { setBookingDetails({ ...bookingDetails, email: e.target.value }); if (errors.email) setErrors(p => ({ ...p, email: undefined })); }}
+                                            aria-invalid={Boolean(errors.email)}
                                             className={`h-11 rounded-xl text-sm bg-muted/30 border-border/30 focus:bg-background transition-colors ${errors.email ? 'border-destructive bg-destructive/5' : ''}`}
                                         />
                                         {errors.email && <p className="text-xs text-destructive font-semibold">{errors.email}</p>}
                                     </div>
                                     {/* Reason */}
                                     <div className="space-y-1.5">
-                                        <label className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                        <label htmlFor="booking-details-reason" className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                                             <MessageCircle className="w-3 h-3" />
                                             Reason <span className="font-medium normal-case tracking-normal ml-1">(optional)</span>
                                         </label>
                                         <textarea
+                                            id="booking-details-reason"
+                                            maxLength={1000}
                                             placeholder="What would you like to discuss?"
                                             value={bookingDetails.reason}
-                                            onChange={e => setBookingDetails({ ...bookingDetails, reason: e.target.value })}
+                                            onChange={e => { setBookingDetails({ ...bookingDetails, reason: e.target.value }); if (errors.reason) setErrors(p => ({ ...p, reason: undefined })); }}
+                                            aria-invalid={Boolean(errors.reason)}
                                             className="w-full rounded-xl bg-muted/30 border border-border/30 focus:bg-background p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary/40 transition-all min-h-[68px] resize-none"
                                         />
+                                        {errors.reason && <p className="text-xs text-destructive font-semibold">{errors.reason}</p>}
                                     </div>
                                     {/* Notes */}
                                     <div className="space-y-1.5">
-                                        <label className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                        <label htmlFor="booking-details-notes" className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                                             <FileText className="w-3 h-3" />
                                             Notes <span className="font-medium normal-case tracking-normal ml-1">(optional)</span>
                                         </label>
                                         <textarea
+                                            id="booking-details-notes"
+                                            maxLength={1000}
                                             placeholder="Any additional notes for the therapist?"
                                             value={bookingDetails.notes}
-                                            onChange={e => setBookingDetails({ ...bookingDetails, notes: e.target.value })}
+                                            onChange={e => { setBookingDetails({ ...bookingDetails, notes: e.target.value }); if (errors.notes) setErrors(p => ({ ...p, notes: undefined })); }}
+                                            aria-invalid={Boolean(errors.notes)}
                                             className="w-full rounded-xl bg-muted/30 border border-border/30 focus:bg-background p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary/40 transition-all min-h-[68px] resize-none"
                                         />
+                                        {errors.notes && <p className="text-xs text-destructive font-semibold">{errors.notes}</p>}
                                     </div>
                                 </div>
                             </div>

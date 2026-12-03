@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { User, Lock, Mail, ShieldAlert, CheckCircle2 } from 'lucide-react';
 import api from '@/lib/axios';
 import { useToast } from '@/components/ui/toaster';
-import { emailPattern, getApiErrorMessage, getErrorMessages } from '@/lib/form-validation';
+import { PASSWORD_MIN_LENGTH, emailPattern, getApiErrorMessage, getErrorMessages } from '@/lib/form-validation';
 
 export default function SettingsPage() {
     const [activeTab, setActiveTab] = useState<'profile' | 'security'>('profile');
@@ -94,8 +94,8 @@ export default function SettingsPage() {
 
         if (!passwordData.newPassword.trim()) {
             errors.newPassword = 'New password is required.';
-        } else if (passwordData.newPassword.length < 6) {
-            errors.newPassword = 'New password must be at least 6 characters.';
+        } else if (passwordData.newPassword.length < PASSWORD_MIN_LENGTH) {
+            errors.newPassword = `New password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
         } else if (passwordData.newPassword === passwordData.currentPassword) {
             errors.newPassword = 'New password must be different from the current password.';
         }

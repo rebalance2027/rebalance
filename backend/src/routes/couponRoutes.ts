@@ -9,7 +9,7 @@ import {
 } from '../controllers/couponController';
 import { protect, adminOnly } from '../middlewares/authMiddleware';
 import { validate } from '../lib/http';
-import { adminSchemas } from '../validation/schemas';
+import { adminSchemas, bookingSchemas } from '../validation/schemas';
 
 const router = express.Router();
 
@@ -17,7 +17,7 @@ const router = express.Router();
 router.get('/active', getActiveCoupons);
 
 // Public route to validate a coupon
-router.post('/validate', validateCoupon);
+router.post('/validate', validate(bookingSchemas.applyCoupon), validateCoupon);
 
 // Admin routes for coupon management
 router.get('/', protect, adminOnly, getCoupons);

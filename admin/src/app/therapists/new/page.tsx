@@ -135,12 +135,18 @@ export default function NewTherapistPage() {
         if (!name.trim())        errors.push('Full name is required.');
         if (!credentials.trim()) errors.push('Credentials are required.');
         if (!about.trim())       errors.push('Bio / About is required.');
-        if (Number(price) <= 0)  errors.push('Price must be greater than 0.');
+        if (!Number.isFinite(Number(price)) || Number(price) <= 0) errors.push('Price must be greater than 0.');
+        if (!Number.isFinite(Number(expYears)) || Number(expYears) < 0 || Number(expYears) > 80) errors.push('Experience years must be between 0 and 80.');
+        if (!Number.isFinite(Number(totalSessions)) || Number(totalSessions) < 0) errors.push('Total sessions cannot be negative.');
+        if (!Number.isFinite(Number(responseRate)) || Number(responseRate) < 0 || Number(responseRate) > 100) errors.push('Response rate must be between 0 and 100.');
         if (!parseList(specialties).length) errors.push('Add at least one specialty.');
         if (!parseList(languages).length)   errors.push('Add at least one language.');
         if (!sessionTypes.length)           errors.push('Select at least one session type.');
         if (portalAccess && !email.trim())  errors.push('Email is required for portal access.');
         if (email && !emailPattern.test(email)) errors.push('Enter a valid email address.');
+        if (faq.some(f => Boolean(f.question.trim()) !== Boolean(f.answer.trim()))) {
+            errors.push('Each FAQ item needs both a question and an answer.');
+        }
 
         if (errors.length) {
             toast({ variant: 'error', title: 'Fix errors before saving', items: errors });

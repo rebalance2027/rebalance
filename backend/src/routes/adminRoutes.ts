@@ -34,7 +34,7 @@ import {
     adminReleaseHoldsNow,
 } from '../controllers/adminAvailabilityController';
 import { validate } from '../lib/http';
-import { adminSchemas } from '../validation/schemas';
+import { adminSchemas, authSchemas } from '../validation/schemas';
 import { therapistImageUpload } from '../config/cloudinary';
 
 const router = express.Router();
@@ -54,17 +54,17 @@ router.route('/users/:id')
 
 router.route('/therapists')
     .get(getTherapists)
-    .post(createTherapist);
+    .post(validate(adminSchemas.createTherapist), createTherapist);
 router.route('/therapists/:id')
     .get(getTherapistById)
-    .put(updateTherapist)
+    .put(validate(adminSchemas.updateTherapist), updateTherapist)
     .delete(deleteTherapist);
 
 router.post('/therapists/:id/image', therapistImageUpload.single('image'), uploadTherapistImageAdmin);
 
 router.route('/therapists/:id/reviews')
     .get(getTherapistReviews)
-    .post(createTherapistReview);
+    .post(validate(adminSchemas.createReview), createTherapistReview);
 router.delete('/therapists/:id/reviews/:reviewId', deleteTherapistReview);
 
 router.route('/bookings')
@@ -74,8 +74,8 @@ router.route('/bookings/:id')
     .put(validate(adminSchemas.updateBooking), updateBookingStatus)
     .delete(deleteBooking);
 
-router.put('/settings/profile', updateAdminProfile);
-router.put('/settings/password', updateAdminPassword);
+router.put('/settings/profile', validate(authSchemas.updateProfile), updateAdminProfile);
+router.put('/settings/password', validate(authSchemas.updatePassword), updateAdminPassword);
 
 router.route('/therapist-accounts')
     .get(listTherapistAccounts)
@@ -84,7 +84,7 @@ router.put('/therapist-accounts/:id', validate(adminSchemas.updateTherapistAccou
 
 router.post('/availability/release-holds', adminReleaseHoldsNow);
 router.get('/availability/:therapistId', getAdminAvailabilityRange);
-router.put('/availability/:therapistId/:date', putAdminAvailabilityForDate);
-router.post('/availability/:therapistId/generate', generateAdminAvailabilityRange);
+router.put('/availability/:therapistId/:date', validate(adminSchemas.setTherapistAvailabilityForDate), putAdminAvailabilityForDate);
+router.post('/availability/:therapistId/generate', validate(adminSchemas.generateAvailability), generateAdminAvailabilityRange);
 
 export default router;

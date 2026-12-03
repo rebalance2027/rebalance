@@ -21,6 +21,9 @@ export default function CouponsPage() {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingCoupon, setEditingCoupon] = useState<Coupon | null>(null);
 
+    const [formErrors, setFormErrors] = useState<{ code?: string; discountPercentage?: string; maxUsage?: string; general?: string }>({});
+    const [saving, setSaving] = useState(false);
+
     const [formData, setFormData] = useState({
         code: '',
         discountPercentage: 10,
@@ -45,6 +48,7 @@ export default function CouponsPage() {
     };
 
     const handleOpenForm = (coupon?: Coupon) => {
+        setFormErrors({});
         if (coupon) {
             setEditingCoupon(coupon);
             setFormData({
@@ -70,17 +74,46 @@ export default function CouponsPage() {
     const handleCloseForm = () => {
         setIsFormOpen(false);
         setEditingCoupon(null);
+        setFormErrors({});
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const nextErrors: { code?: string; discountPercentage?: string; maxUsage?: string; general?: string } = {};
+        const trimmedCode = formData.code.trim().toUpperCase();
+        const pct = Number(formData.discountPercentage);
+
+        if (!trimmedCode || trimmedCode.length < 2) {
+            nextErrors.code = 'Coupon code must be at least 2 characters.';
+        } else if (!/^[A-Z0-9_-]+$/.test(trimmedCode)) {
+            nextErrors.code = 'Use only letters, numbers, hyphens, or underscores.';
+        }
+
+        if (!Number.isFinite(pct) || pct < 1 || pct > 100) {
+            nextErrors.discountPercentage = 'Discount percentage must be between 1 and 100.';
+        }
+
+        if (formData.maxUsage.trim()) {
+            const max = Number(formData.maxUsage);
+            if (!Number.isInteger(max) || max < 1) {
+                nextErrors.maxUsage = 'Max usage must be a whole number of at least 1.';
+            }
+        }
+
+        if (nextErrors.code || nextErrors.discountPercentage || nextErrors.maxUsage) {
+            setFormErrors(nextErrors);
+            return;
+        }
+
+        setFormErrors({});
+        setSaving(true);
         try {
             const payload = {
-                code: formData.code,
-                discountPercentage: Number(formData.discountPercentage),
+                code: trimmedCode,
+                discountPercentage: pct,
                 isActive: formData.isActive,
                 ...(formData.expiresAt ? { expiresAt: formData.expiresAt } : {}),
-                ...(formData.maxUsage ? { maxUsage: Number(formData.maxUsage) } : {}),
+                ...(formData.maxUsage.trim() ? { maxUsage: Number(formData.maxUsage) } : {}),
             };
 
             if (editingCoupon) {
@@ -91,7 +124,9 @@ export default function CouponsPage() {
             fetchCoupons();
             handleCloseForm();
         } catch (error: any) {
-            alert(error.response?.data?.error || 'Failed to save coupon');
+            setFormErrors({ general: error.response?.data?.error || 'Failed to save coupon.' });
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -124,33 +159,51 @@ export default function CouponsPage() {
             {isFormOpen && (
                 <div className="mb-8 rounded-2xl border border-white/10 bg-neutral-900/50 p-6 backdrop-blur-xl">
                     <h2 className="mb-6 text-xl font-semibold text-white">{editingCoupon ? 'Edit Coupon' : 'Create Coupon'}</h2>
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    {formErrors.general && (
+                        <div role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400">
+                            {formErrors.general}
+                        </div>
+                    )}
+                    <form onSubmit={handleSubmit} noValidate className="space-y-4">
                         <div className="grid gap-6 md:grid-cols-2">
                             <div>
-                                <label className="mb-2 block text-sm font-medium text-neutral-300">Code (e.g. SUMMER20)</label>
+                                <label htmlFor="coupon-code" className="mb-2 block text-sm font-medium text-neutral-300">Code (e.g. SUMMER20)</label>
                                 <input
+                                    id="coupon-code"
                                     required
                                     type="text"
                                     value={formData.code}
-                                    onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                                    onChange={(e) => {
+                                        setFormData({ ...formData, code: e.target.value.toUpperCase() });
+                                        if (formErrors.code) setFormErrors((p) => ({ ...p, code: undefined }));
+                                    }}
+                                    aria-invalid={Boolean(formErrors.code)}
                                     className="w-full rounded-xl border border-white/10 bg-neutral-950 px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                 />
+                                {formErrors.code && <p className="mt-1.5 text-xs font-medium text-red-400">{formErrors.code}</p>}
                             </div>
                             <div>
-                                <label className="mb-2 block text-sm font-medium text-neutral-300">Discount Percentage (%)</label>
+                                <label htmlFor="coupon-discount" className="mb-2 block text-sm font-medium text-neutral-300">Discount Percentage (%)</label>
                                 <input
+                                    id="coupon-discount"
                                     required
                                     type="number"
                                     min="1"
                                     max="100"
                                     value={formData.discountPercentage}
-                                    onChange={(e) => setFormData({ ...formData, discountPercentage: Number(e.target.value) })}
+                                    onChange={(e) => {
+                                        setFormData({ ...formData, discountPercentage: Number(e.target.value) });
+                                        if (formErrors.discountPercentage) setFormErrors((p) => ({ ...p, discountPercentage: undefined }));
+                                    }}
+                                    aria-invalid={Boolean(formErrors.discountPercentage)}
                                     className="w-full rounded-xl border border-white/10 bg-neutral-950 px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                 />
+                                {formErrors.discountPercentage && <p className="mt-1.5 text-xs font-medium text-red-400">{formErrors.discountPercentage}</p>}
                             </div>
                             <div>
-                                <label className="mb-2 block text-sm font-medium text-neutral-300">Expiry Date (Optional)</label>
+                                <label htmlFor="coupon-expires" className="mb-2 block text-sm font-medium text-neutral-300">Expiry Date (Optional)</label>
                                 <input
+                                    id="coupon-expires"
                                     type="date"
                                     value={formData.expiresAt}
                                     onChange={(e) => setFormData({ ...formData, expiresAt: e.target.value })}
@@ -158,15 +211,21 @@ export default function CouponsPage() {
                                 />
                             </div>
                             <div>
-                                <label className="mb-2 block text-sm font-medium text-neutral-300">Max Usage (Optional)</label>
+                                <label htmlFor="coupon-max-usage" className="mb-2 block text-sm font-medium text-neutral-300">Max Usage (Optional)</label>
                                 <input
+                                    id="coupon-max-usage"
                                     type="number"
                                     min="1"
                                     placeholder="Leave blank for unlimited"
                                     value={formData.maxUsage}
-                                    onChange={(e) => setFormData({ ...formData, maxUsage: e.target.value })}
+                                    onChange={(e) => {
+                                        setFormData({ ...formData, maxUsage: e.target.value });
+                                        if (formErrors.maxUsage) setFormErrors((p) => ({ ...p, maxUsage: undefined }));
+                                    }}
+                                    aria-invalid={Boolean(formErrors.maxUsage)}
                                     className="w-full rounded-xl border border-white/10 bg-neutral-950 px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                 />
+                                {formErrors.maxUsage && <p className="mt-1.5 text-xs font-medium text-red-400">{formErrors.maxUsage}</p>}
                             </div>
                             <div className="flex items-center gap-3">
                                 <label className="relative inline-flex cursor-pointer items-center">
@@ -191,9 +250,10 @@ export default function CouponsPage() {
                             </button>
                             <button
                                 type="submit"
-                                className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-emerald-400"
+                                disabled={saving}
+                                className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-60"
                             >
-                                {editingCoupon ? 'Update' : 'Create'}
+                                {saving ? 'Saving…' : editingCoupon ? 'Update' : 'Create'}
                             </button>
                         </div>
                     </form>
