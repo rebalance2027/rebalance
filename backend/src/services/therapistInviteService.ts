@@ -38,9 +38,9 @@ export const createTherapistAccountAndInvite = async (options: { therapistId: st
             email,
             temporaryPassword: password,
         });
-        await sendEmail({ to: email, subject: tpl.subject, html: tpl.html });
+        const emailSent = await sendEmail({ to: email, subject: tpl.subject, html: tpl.html });
 
-        return { ok: true as const, account, temporaryPassword: password };
+        return { ok: true as const, account, temporaryPassword: password, emailSent };
     } catch (error: any) {
         if (error?.code === 11000) {
             return { ok: false as const, error: 'Therapist account already exists for this email/therapist' };

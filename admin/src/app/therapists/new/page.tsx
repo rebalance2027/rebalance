@@ -175,7 +175,27 @@ export default function NewTherapistPage() {
                 await api.post(`/admin/therapists/${res.data._id}/image`, formData);
             }
 
-            toast({ title: 'Therapist created', description: 'Profile created successfully.' });
+            const portalResult = res.data?.portalAccess as { created?: boolean; emailSent?: boolean; error?: string } | undefined;
+            if (portalResult?.created === false) {
+                toast({
+                    variant: 'error',
+                    title: 'Profile created, portal account skipped',
+                    description: portalResult.error || 'Could not create therapist portal account.',
+                });
+            } else if (portalResult?.created === true && portalResult?.emailSent === false) {
+                toast({
+                    variant: 'error',
+                    title: 'Account created, invite email failed',
+                    description: 'Therapist portal account was created, but the invite email could not be sent.',
+                });
+            } else if (portalResult?.created === true) {
+                toast({
+                    title: 'Therapist created',
+                    description: 'Profile, portal account, and invite email sent successfully.',
+                });
+            } else {
+                toast({ title: 'Therapist created', description: 'Profile created successfully.' });
+            }
             router.push('/therapists');
         } catch (err) {
             toast({ variant: 'error', title: 'Failed to create', items: [getApiErrorMessage(err, 'Something went wrong.')] });

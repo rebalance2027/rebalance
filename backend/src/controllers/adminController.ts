@@ -223,7 +223,9 @@ export const createTherapist = async (req: Request, res: Response) => {
                     therapistId: String(therapist._id),
                     email: String(payload.email),
                 });
-                portalAccessResult = created.ok ? { created: true } : { created: false, error: created.error };
+                portalAccessResult = created.ok
+                    ? { created: true, emailSent: created.emailSent }
+                    : { created: false, error: created.error };
             } catch (error: any) {
                 portalAccessResult = { created: false, error: 'Failed to create therapist portal account' };
             }
