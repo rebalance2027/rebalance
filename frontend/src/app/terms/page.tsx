@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { ArrowLeft, Bell, Mail, Phone } from 'lucide-react';
 
 export const metadata: Metadata = {
-    title: 'Terms & Conditions | Rebalance',
-    description: 'Review the Terms & Conditions and legal agreements for using Rebalance Therapy. Learn about booking rules, rescheduling policies, and telehealth consent.',
+    title: 'Terms & Conditions | REBALANCETHERAPY LLP (Rebalance Therapy)',
+    description: 'Review the Terms & Conditions and legal agreements for using Rebalance Therapy, operated by REBALANCETHERAPY LLP.',
 };
 
-const LAST_UPDATED = 'May 14, 2026';
+const LAST_UPDATED = 'December 8, 2026';
 
 export default function TermsPage() {
     return (
@@ -50,7 +50,7 @@ export default function TermsPage() {
                             Introduction
                         </h2>
                         <p className="pl-0 sm:pl-10 text-muted-foreground font-medium">
-                            Welcome to Rebalance Therapy. By accessing our website, booking sessions, or using our services, you agree to comply with and be bound by the following Terms & Conditions. These terms constitute a legally binding agreement between you and Rebalance Therapy.
+                            Welcome to Rebalance Therapy, operated by <strong className="text-foreground">REBALANCETHERAPY LLP</strong>. By accessing our website, booking sessions, or using our services, you agree to comply with and be bound by the following Terms &amp; Conditions. These terms constitute a legally binding agreement between you and <strong className="text-foreground">REBALANCETHERAPY LLP</strong> (&ldquo;Rebalance Therapy&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;).
                         </p>
                     </section>
 
@@ -58,10 +58,10 @@ export default function TermsPage() {
                     <section className="space-y-3.5">
                         <h2 className="text-lg sm:text-xl font-bold text-foreground flex items-center gap-3">
                             <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">2</span>
-                            About Rebalance Therapy
+                            About REBALANCETHERAPY LLP (Rebalance Therapy)
                         </h2>
                         <p className="pl-0 sm:pl-10 text-muted-foreground font-medium">
-                            Rebalance Therapy is an online platform that connects individuals with independent mental health professionals and therapists. We act as a facilitator and do not provide clinical therapy services directly. The therapeutic relationship is strictly between the client and the independent professional.
+                            Rebalance Therapy, operated by REBALANCETHERAPY LLP, is an online platform that connects individuals with independent mental health professionals and therapists. We act as a facilitator and do not provide clinical therapy services directly. The therapeutic relationship is strictly between the client and the independent professional.
                         </p>
                     </section>
 
@@ -89,7 +89,7 @@ export default function TermsPage() {
                         </h2>
                         <div className="pl-0 sm:pl-10 text-muted-foreground font-medium space-y-3">
                             <ul className="list-disc pl-5 space-y-2">
-                                <li><strong className="text-foreground">Non-Refundable:</strong> All payments made through Rebalance Therapy are final and non-refundable.</li>
+                                <li><strong className="text-foreground">Non-Refundable:</strong> All payments made to REBALANCETHERAPY LLP through Rebalance Therapy are final and non-refundable.</li>
                                 <li><strong className="text-foreground">Rescheduling:</strong> Sessions may be rescheduled only if requested at least 24 hours before the appointment. Requests made with less than 24 hours&apos; notice are ineligible for rescheduling.</li>
                                 <li><strong className="text-foreground">No-Shows:</strong> Missed sessions without prior notice will not be refunded or rescheduled.</li>
                             </ul>
@@ -193,7 +193,7 @@ export default function TermsPage() {
                             Technical Requirements & Liability
                         </h2>
                         <p className="pl-0 sm:pl-10 text-muted-foreground font-medium">
-                            Clients are responsible for maintaining a stable internet connection and compatible device. Rebalance Therapy is not liable for session interruptions caused by technical failures or device malfunctions. Our liability is strictly limited to the platform&apos;s booking facilitation and does not extend to clinical outcomes or dissatisfaction with specific therapy advice.
+                            Clients are responsible for maintaining a stable internet connection and compatible device. REBALANCETHERAPY LLP (Rebalance Therapy) is not liable for session interruptions caused by technical failures or device malfunctions. Our liability is strictly limited to the platform&apos;s booking facilitation and does not extend to clinical outcomes or dissatisfaction with specific therapy advice.
                         </p>
                     </section>
 
@@ -242,12 +242,12 @@ export default function TermsPage() {
                 </div>
 
                 {/* Footer Back Link */}
-                <div className="pt-8 border-t border-primary/5 flex justify-between items-center text-xs text-muted-foreground font-semibold">
+                <div className="pt-8 border-t border-primary/5 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-muted-foreground font-semibold">
                     <Link href="/" className="inline-flex items-center gap-2 text-primary hover:underline group">
                         <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                         Back to Home
                     </Link>
-                    <span>© 2026 Rebalance Therapy. All rights reserved.</span>
+                    <span>© {new Date().getFullYear()} REBALANCETHERAPY LLP (Rebalance Therapy). All rights reserved.</span>
                 </div>
             </main>
         </div>

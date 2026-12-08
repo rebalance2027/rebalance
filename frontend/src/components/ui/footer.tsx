@@ -69,8 +69,8 @@ export function Footer() {
 
                 {/* Bottom Bar - Copyright */}
                 <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-muted-foreground/70">
-                    <p>© {new Date().getFullYear()} Rebalance Therapy. All rights reserved.</p>
-                    <p className="flex items-center gap-1.5">Designed with care & empathy.</p>
+                    <p>© {new Date().getFullYear()} REBALANCETHERAPY LLP (Rebalance Therapy). All rights reserved.</p>
+                    <p className="flex items-center gap-1.5">Operated by REBALANCETHERAPY LLP · Designed with care & empathy.</p>
                 </div>
             </div>
         </footer>

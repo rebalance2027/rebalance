@@ -72,7 +72,7 @@ export const buildBookingConfirmationEmail = (params: BookingConfirmationParams)
         <p>Best regards,<br>Rebalance Therapy Team</p>
         
         <div class="footer">
-            &copy; ${new Date().getFullYear()} Rebalance Therapy. All rights reserved.
+            &copy; ${new Date().getFullYear()} REBALANCETHERAPY LLP (Rebalance Therapy). All rights reserved.
         </div>
     </div>
 </body>

@@ -248,7 +248,7 @@ export default function FAQPage() {
                         <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                         Back to Home
                     </Link>
-                    <span>© 2026 Rebalance Therapy. All rights reserved.</span>
+                    <span>© {new Date().getFullYear()} REBALANCETHERAPY LLP (Rebalance Therapy). All rights reserved.</span>
                 </div>          
             </main>
         </div>

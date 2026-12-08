@@ -21,8 +21,9 @@ export default function AboutPage() {
         "@context": "https://schema.org",
         "@type": "MedicalOrganization",
         name: "ReBalance Therapy",
-        url: "https://www.rebalancetherapy.in",
-        logo: "https://www.rebalancetherapy.in/images/logo.svg",
+        legalName: "REBALANCETHERAPY LLP",
+        url: "https://www.rebalancetherapy.co.in",
+        logo: "https://www.rebalancetherapy.co.in/images/logo.svg",
         description: "Modern, approachable mental health support and online psychotherapy services designed to feel personal, calming, and empowering.",
         contactPoint: {
             "@type": "ContactPoint",
