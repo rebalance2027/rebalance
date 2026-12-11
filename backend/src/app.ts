@@ -27,7 +27,7 @@ dotenv.config();
 const getAllowedOrigins = () =>
     new Set([config.frontendUrl, config.adminUrl, config.therapistUrl, ...config.allowedOrigins].filter(Boolean));
 const vercelPreviewPattern = /^https:\/\/[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$/i;
-const rebalanceDomainPattern = /^https:\/\/(?:www\.|admin\.|therapists\.|api\.)?rebalancetherapy\.(?:co\.in|in)$/i;
+const rebalanceDomainPattern = /^https:\/\/(?:www\.|admin\.|therapists?\.|api\.)?rebalancetherapy\.(?:co\.in|in)$/i;
 const localDevPattern = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const localLanPattern = /^https?:\/\/192\.168\.\d{1,3}\.\d{1,3}(:\d+)?$/;
 

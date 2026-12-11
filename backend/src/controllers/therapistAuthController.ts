@@ -16,6 +16,17 @@ import { sendData, sendError } from '../lib/http';
 import { hashToken, tokenMatchesHash } from '../lib/security';
 import { sendEmail } from '../services/emailService';
 import { therapistPasswordResetLinkEmail } from '../emails/templates/therapistPasswordResetLink';
+import { isOriginAllowed } from '../app';
+
+const resolveTherapistPortalUrl = (req: Request): string => {
+    const configured = String(config.therapistUrl || '').replace(/\/$/, '');
+    const origin = req.get('origin');
+    const isLocalConfigured = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured);
+    if (origin && isOriginAllowed(origin) && (isLocalConfigured || !configured)) {
+        return origin.replace(/\/$/, '');
+    }
+    return configured;
+};
 
 const normalizeEmail = (value: string) => String(value || '').trim().toLowerCase();
 
@@ -191,14 +202,20 @@ export const therapistForgotPassword = async (req: Request, res: Response) => {
         account.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
         await account.save();
 
-        const resetUrl = `${String(config.therapistUrl || '').replace(/\/$/, '')}/reset-password?token=${resetToken}`;
+        const resetUrl = `${resolveTherapistPortalUrl(req)}/reset-password?token=${resetToken}`;
         const tpl = therapistPasswordResetLinkEmail({ resetUrl });
 
-        await sendEmail({
+        const emailSent = await sendEmail({
             to: account.email,
             subject: tpl.subject,
             html: tpl.html,
         });
+
+        if (!emailSent) {
+            return sendError(res, 502, 'Unable to send the reset email right now. Please try again shortly.', {
+                code: 'EMAIL_SEND_FAILED',
+            });
+        }
 
         return sendData(res, { message: 'If that email is registered, a reset link has been sent.' });
     } catch (error) {
@@ -219,6 +236,9 @@ export const therapistResetPassword = async (req: Request, res: Response) => {
 
         if (!account) {
             return sendError(res, 400, 'Token is invalid or has expired', { code: 'THERAPIST_RESET_TOKEN_INVALID' });
+        }
+        if (account.status !== 'active') {
+            return sendError(res, 403, 'Account is suspended', { code: 'THERAPIST_ACCOUNT_SUSPENDED' });
         }
 
         const salt = await bcrypt.genSalt(10);

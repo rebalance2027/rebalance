@@ -5,6 +5,20 @@ import { CSRF_HEADER_NAME } from '../../shared/auth';
 
 const PUBLIC_AUTH_PATHS = new Set(['/login', '/forgot-password', '/reset-password']);
 
+const canShareApiCookies = (request: NextRequest) => {
+  try {
+    const apiHost = new URL(getApiBaseUrl()).hostname;
+    const reqHost = request.nextUrl.hostname;
+    if (reqHost === apiHost) return true;
+    const isLocal = (h: string) => h === 'localhost' || h === '127.0.0.1';
+    if (isLocal(reqHost) && isLocal(apiHost)) return true;
+    const apiDomain = apiHost.split('.').slice(-3).join('.');
+    return Boolean(apiDomain && reqHost.endsWith(`.${apiDomain}`));
+  } catch {
+    return true;
+  }
+};
+
 const hasTherapistCookies = (request: NextRequest) => {
   const accessToken = request.cookies.get('therapistAccessToken')?.value;
   const refreshToken = request.cookies.get('therapistRefreshToken')?.value;
@@ -15,7 +29,7 @@ const hasTherapistCookies = (request: NextRequest) => {
 // it first. Returns whether valid and any new cookies from the refresh.
 const resolveTherapistAuth = async (
   request: NextRequest,
-): Promise<{ isValid: boolean; setCookieHeader?: string }> => {
+): Promise<{ isValid: boolean; setCookieHeaders?: string[] }> => {
   const cookieHeader = request.headers.get('cookie') || '';
   const resolveCsrfToken = async () => {
     const cookieToken = request.cookies.get('csrfToken')?.value;
@@ -55,8 +69,11 @@ const resolveTherapistAuth = async (
 
     if (!refreshRes.ok) return { isValid: false };
 
-    const setCookieHeader = refreshRes.headers.get('set-cookie') ?? undefined;
-    return { isValid: true, setCookieHeader };
+    const headersWithGetSetCookie = refreshRes.headers as Headers & { getSetCookie?: () => string[] };
+    const setCookieHeaders = typeof headersWithGetSetCookie.getSetCookie === 'function'
+      ? headersWithGetSetCookie.getSetCookie()
+      : (refreshRes.headers.get('set-cookie') ? [refreshRes.headers.get('set-cookie')!] : []);
+    return { isValid: true, setCookieHeaders };
   } catch {
     return { isValid: false };
   }
@@ -74,11 +91,15 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (!canShareApiCookies(request)) {
+    return NextResponse.next();
+  }
+
   if (!isAuthenticated) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  const { isValid, setCookieHeader } = await resolveTherapistAuth(request);
+  const { isValid, setCookieHeaders } = await resolveTherapistAuth(request);
 
   if (!isValid) {
     return NextResponse.redirect(new URL('/login?reason=unauthorized', request.url));
@@ -87,8 +108,8 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next();
   // Forward refreshed cookies so the browser gets the new access token
   // without the therapist being logged out every 15 minutes.
-  if (setCookieHeader) {
-    response.headers.set('set-cookie', setCookieHeader);
+  if (setCookieHeaders?.length) {
+    setCookieHeaders.forEach((cookie) => response.headers.append('set-cookie', cookie));
   }
   return response;
 }

@@ -63,7 +63,30 @@ const isCrossOrigin = (source?: string, target?: string): boolean => {
     }
 };
 
+const deriveTherapistUrl = (frontendUrl: string, adminUrl: string, backendUrl?: string): string => {
+    const explicit = optional('THERAPIST_URL');
+    if (explicit) return explicit;
+    if (env !== 'production') return 'http://localhost:3002';
+
+    const candidates = [frontendUrl, adminUrl, backendUrl].filter(Boolean) as string[];
+    for (const candidate of candidates) {
+        try {
+            const parsed = new URL(candidate);
+            const host = parsed.hostname.replace(/^(www|admin|api)\./i, '');
+            if (host && host !== 'localhost' && host !== '127.0.0.1') {
+                return `${parsed.protocol}//therapists.${host}`;
+            }
+        } catch {
+            // ignore invalid URL
+        }
+    }
+    return 'http://localhost:3002';
+};
+
 const env = parseEnvironment();
+const frontendUrl = optional('FRONTEND_URL') || 'http://localhost:3000';
+const adminUrl = optional('ADMIN_URL') || 'http://localhost:3001';
+const backendUrl = optional('BACKEND_URL');
 
 const config = {
     env,
@@ -76,10 +99,10 @@ const config = {
     razorpayKeyId: optional('RAZORPAY_KEY_ID') ? unwrapQuoted(optional('RAZORPAY_KEY_ID')!) : undefined,
     razorpayKeySecret: optional('RAZORPAY_KEY_SECRET') ? unwrapQuoted(optional('RAZORPAY_KEY_SECRET')!) : undefined,
     razorpayWebhookSecret: optional('RAZORPAY_WEBHOOK_SECRET') ? unwrapQuoted(optional('RAZORPAY_WEBHOOK_SECRET')!) : undefined,
-    frontendUrl: optional('FRONTEND_URL') || 'http://localhost:3000',
-    adminUrl: optional('ADMIN_URL') || 'http://localhost:3001',
-    therapistUrl: optional('THERAPIST_URL') || 'http://localhost:3002',
-    backendUrl: optional('BACKEND_URL'),
+    frontendUrl,
+    adminUrl,
+    therapistUrl: deriveTherapistUrl(frontendUrl, adminUrl, backendUrl),
+    backendUrl,
     allowedOrigins: (optional('ALLOWED_ORIGINS') || '')
         .split(',')
         .map((origin) => origin.trim())
@@ -94,9 +117,12 @@ const config = {
 const getCookieDomain = (): string | undefined => {
     const explicitDomain = optional('COOKIE_DOMAIN');
     if (explicitDomain) return explicitDomain;
-    if (!config.isProduction || !config.backendUrl) return undefined;
+    if (!config.isProduction) return undefined;
+    const candidateUrl = config.backendUrl || config.frontendUrl || config.adminUrl || config.therapistUrl;
+    if (!candidateUrl) return undefined;
     try {
-        const hostname = new URL(config.backendUrl).hostname;
+        const hostname = new URL(candidateUrl).hostname;
+        if (hostname === 'localhost' || hostname === '127.0.0.1') return undefined;
         // e.g. api.rebalancetherapy.co.in → .rebalancetherapy.co.in
         const parts = hostname.split('.');
         if (parts.length >= 3) {

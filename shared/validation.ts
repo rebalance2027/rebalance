@@ -55,7 +55,13 @@ type AxiosLikeError = {
 
 export function getApiErrorMessage(error: unknown, fallback: string) {
   const responseError = (error as AxiosLikeError)?.response?.data;
-  return responseError?.error || responseError?.message || fallback;
+  if (responseError?.error || responseError?.message) {
+    return responseError.error || responseError.message || fallback;
+  }
+  if (error instanceof Error && !('isAxiosError' in error) && error.message) {
+    return error.message;
+  }
+  return fallback;
 }
 
 export function isValidUrl(value: string) {

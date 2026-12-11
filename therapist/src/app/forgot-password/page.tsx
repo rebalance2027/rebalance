@@ -38,6 +38,7 @@ export default function TherapistForgotPasswordPage() {
       setSuccess(true);
     } catch (err: unknown) {
       const message = getApiErrorMessage(err, 'Failed to request password reset.');
+      setError(message);
       toastApiError(toast, message, 'Error');
     } finally {
       setSubmitting(false);

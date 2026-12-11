@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
-import { User, Therapist, Booking, Availability, Review } from '../models';
+import { User, Therapist, TherapistAccount, Booking, Availability, Review } from '../models';
 import { extractWeeklyTemplate, formatSlotTime, normalizeDate, normalizeTime, syncWeeklyToLegacy, syncFutureAvailabilitiesWithTemplate } from '../utils/schedule';
 import { runBookingMaintenance } from '../services/bookingMaintenanceService';
 import { createTherapistAccountAndInvite } from '../services/therapistInviteService';
@@ -261,12 +261,15 @@ export const updateTherapist = async (req: Request, res: Response) => {
             return sendError(res, 404, 'Therapist not found', { code: 'THERAPIST_NOT_FOUND' });
         }
 
+        const previousEmail = (therapist as any).email ? String((therapist as any).email).trim().toLowerCase() : undefined;
         therapist.name = name || therapist.name;
         therapist.specialties = specialties || therapist.specialties;
         therapist.price = price || therapist.price;
         therapist.bio = bio || about || therapist.bio;
+        let nextEmail: string | undefined = previousEmail;
         if (email !== undefined) {
-            (therapist as any).email = String(email || '').trim().toLowerCase() || undefined;
+            nextEmail = String(email || '').trim().toLowerCase() || undefined;
+            (therapist as any).email = nextEmail;
         }
 
         // Handle other fields from req.body
@@ -288,6 +291,16 @@ export const updateTherapist = async (req: Request, res: Response) => {
         }
 
         await therapist.save();
+        if (email !== undefined && nextEmail && nextEmail !== previousEmail) {
+            const linkedAccount = await TherapistAccount.findOne({ therapistId: therapist._id });
+            if (linkedAccount && linkedAccount.email !== nextEmail) {
+                const conflict = await TherapistAccount.findOne({ email: nextEmail, _id: { $ne: linkedAccount._id } }).select('_id');
+                if (!conflict) {
+                    linkedAccount.email = nextEmail;
+                    await linkedAccount.save();
+                }
+            }
+        }
         if (scheduleModified) {
             await syncFutureAvailabilitiesWithTemplate(String(therapist._id), (therapist as any).weeklyAvailability);
             console.log(`[DEBUG SCHEDULE SYNC] Admin updated schedule for therapist ${therapist._id} and resynced future daily records.`);

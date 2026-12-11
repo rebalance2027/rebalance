@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
@@ -15,15 +15,16 @@ import { toastApiError, toastValidationErrors } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 function TherapistLoginContent() {
-  const router = useRouter();
   const params = useSearchParams();
   const reason = params.get('reason');
   const { toast } = useToast();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [submitError, setSubmitError] = useState('');
 
   const banner = useMemo(() => {
     if (reason === 'unauthorized') return 'Your session expired. Please sign in again.';
@@ -58,12 +59,13 @@ function TherapistLoginContent() {
 
     setSubmitting(true);
     setErrors({});
+    setSubmitError('');
     try {
       await api.post('/therapist-auth/login', { email: email.trim(), password });
-      router.push('/availability');
-      router.refresh();
+      window.location.assign('/availability');
     } catch (err: unknown) {
       const message = getApiErrorMessage(err, 'Login failed. Please try again.');
+      setSubmitError(message);
       toastApiError(toast, message, 'Unable to sign in');
     } finally {
       setSubmitting(false);
@@ -87,6 +89,11 @@ function TherapistLoginContent() {
           {banner && (
             <div className="mb-4 rounded-xl border px-3 py-2 text-sm">
               <div className="text-muted-foreground">{banner}</div>
+            </div>
+          )}
+          {submitError && (
+            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700" role="alert">
+              {submitError}
             </div>
           )}
           <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -113,18 +120,29 @@ function TherapistLoginContent() {
                   Forgot password?
                 </Link>
               </div>
-              <Input
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (errors.password) {
-                    setErrors((current) => ({ ...current, password: undefined }));
-                  }
-                }}
-                type="password"
-                aria-invalid={Boolean(errors.password)}
-                className={cn('h-11 rounded-xl bg-white', errors.password && 'border-red-300 focus-visible:ring-red-400')}
-              />
+              <div className="relative">
+                <Input
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errors.password) {
+                      setErrors((current) => ({ ...current, password: undefined }));
+                    }
+                  }}
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(errors.password)}
+                  className={cn('h-11 rounded-xl bg-white pr-10', errors.password && 'border-red-300 focus-visible:ring-red-400')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
               <FieldError message={errors.password} />
             </div>
             <Button type="submit" disabled={submitting} className="w-full h-11 rounded-xl font-semibold">

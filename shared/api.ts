@@ -1,4 +1,4 @@
-import { CSRF_HEADER_NAME, ensureCsrfToken } from './auth';
+import { CSRF_HEADER_NAME, clearCsrfTokenCache, ensureCsrfToken, fetchCsrfToken } from './auth';
 import { unwrapApiData } from './runtime';
 
 type ApiClient = {
@@ -47,9 +47,30 @@ export const attachApiClientBehavior = (api: ApiClient, refreshPath: string) => 
       return response;
     },
     async (error) => {
-        const originalRequest = error.config as { url?: string; _retry?: boolean };
+        const originalRequest = error.config as { url?: string; _retry?: boolean; _csrfRetry?: boolean; headers?: Record<string, string> };
       const requestUrl = String(originalRequest?.url || '');
       const isRefreshRequest = requestUrl.includes(refreshPath);
+      const errorCode = error.response?.data?.code;
+
+        if (
+          error.response?.status === 403
+          && errorCode === 'CSRF_TOKEN_INVALID'
+          && originalRequest
+          && !originalRequest._csrfRetry
+        ) {
+          originalRequest._csrfRetry = true;
+          try {
+            clearCsrfTokenCache();
+            const freshToken = await fetchCsrfToken();
+            if (freshToken) {
+              originalRequest.headers = originalRequest.headers ?? {};
+              originalRequest.headers[CSRF_HEADER_NAME] = freshToken;
+            }
+            return api(originalRequest);
+          } catch {
+            return Promise.reject(error);
+          }
+        }
 
         if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isRefreshRequest) {
           originalRequest._retry = true;

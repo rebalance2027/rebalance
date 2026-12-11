@@ -25,6 +25,10 @@ export const getCsrfHeaders = (cookieSource?: string | null) => {
   return token ? { [CSRF_HEADER_NAME]: token } : {};
 };
 
+export const clearCsrfTokenCache = () => {
+  csrfTokenCache = null;
+};
+
 export const fetchCsrfToken = async (apiBaseUrl = getApiBaseUrl()) => {
   const response = await fetch(`${apiBaseUrl}/auth/csrf`, {
     method: 'GET',

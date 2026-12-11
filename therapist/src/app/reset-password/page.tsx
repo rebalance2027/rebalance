@@ -1,9 +1,9 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
@@ -15,12 +15,13 @@ import { toastApiError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 function ResetPasswordContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const { toast } = useToast();
 
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState(false);
@@ -35,6 +36,10 @@ function ResetPasswordContent() {
       setError('Password must be at least 8 characters long.');
       return;
     }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
 
     setSubmitting(true);
     setError(undefined);
@@ -43,6 +48,7 @@ function ResetPasswordContent() {
       setSuccess(true);
     } catch (err: unknown) {
       const message = getApiErrorMessage(err, 'Failed to reset password. The link might be expired.');
+      setError(message);
       toastApiError(toast, message, 'Error');
     } finally {
       setSubmitting(false);
@@ -85,16 +91,43 @@ function ResetPasswordContent() {
         <form onSubmit={onSubmit} noValidate className="space-y-4 pt-2">
           <div className="space-y-2">
             <label className="text-sm font-semibold">New Password</label>
+            <div className="relative">
+              <Input
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError(undefined);
+                }}
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                aria-invalid={Boolean(error)}
+                className={cn('h-11 rounded-xl bg-white pr-10', error && 'border-red-300 focus-visible:ring-red-400')}
+                placeholder="At least 8 characters"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold">Confirm New Password</label>
             <Input
-              value={password}
+              value={confirmPassword}
               onChange={(e) => {
-                setPassword(e.target.value);
+                setConfirmPassword(e.target.value);
                 if (error) setError(undefined);
               }}
-              type="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
               aria-invalid={Boolean(error)}
               className={cn('h-11 rounded-xl bg-white', error && 'border-red-300 focus-visible:ring-red-400')}
-              placeholder="At least 8 characters"
+              placeholder="Re-enter your new password"
             />
             <FieldError message={error} />
           </div>
