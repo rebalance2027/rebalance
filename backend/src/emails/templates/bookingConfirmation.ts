@@ -68,11 +68,11 @@ export const buildBookingConfirmationEmail = (params: BookingConfirmationParams)
         <p><em>Your meeting link will be updated by your therapist shortly. You can check your dashboard for updates.</em></p>
         `}
         
-        <p>If you need to make any changes, please contact support.</p>
+        <p>If you need to make any changes, please contact support at <a href="mailto:support@rebalancetherapy.co.in" style="color: #3182ce;">support@rebalancetherapy.co.in</a>.</p>
         <p>Best regards,<br>Rebalance Therapy Team</p>
         
         <div class="footer">
-            &copy; ${new Date().getFullYear()} REBALANCETHERAPY LLP (Rebalance Therapy). All rights reserved.
+            &copy; ${new Date().getFullYear()} REBALANCETHERAPY LLP (Rebalance Therapy). All rights reserved. &middot; <a href="mailto:support@rebalancetherapy.co.in" style="color: #718096; text-decoration: underline;">support@rebalancetherapy.co.in</a>
         </div>
     </div>
 </body>
