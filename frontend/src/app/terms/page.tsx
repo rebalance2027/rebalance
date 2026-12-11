@@ -218,13 +218,13 @@ export default function TermsPage() {
                             If you have any questions regarding these Terms & Conditions, please contact us directly:
                         </p>
                         <div className="pl-0 sm:pl-10 grid sm:grid-cols-2 gap-4">
-                            <a href="mailto:rebalancetherapy25@gmail.com" className="bg-[#FAF8F8] p-5 rounded-2xl border border-primary/5 hover:border-primary/20 hover:shadow-xs transition-all flex items-center gap-4 group">
+                            <a href="mailto:support@rebalancetherapy.co.in" className="bg-[#FAF8F8] p-5 rounded-2xl border border-primary/5 hover:border-primary/20 hover:shadow-xs transition-all flex items-center gap-4 group">
                                 <div className="w-10 h-10 rounded-xl bg-white border border-primary/10 flex items-center justify-center text-primary group-hover:scale-105 transition-transform shrink-0">
                                     <Mail className="w-5 h-5" />
                                 </div>
                                 <div className="min-w-0">
                                     <span className="text-[10px] font-black uppercase text-muted-foreground/60 tracking-wider">Email Inquiry</span>
-                                    <p className="text-sm font-extrabold text-foreground mt-0.5 truncate">rebalancetherapy25@gmail.com</p>
+                                    <p className="text-sm font-extrabold text-foreground mt-0.5 truncate">support@rebalancetherapy.co.in</p>
                                 </div>
                             </a>
                             <a href="tel:+919483900043" className="bg-[#FAF8F8] p-5 rounded-2xl border border-primary/5 hover:border-primary/20 hover:shadow-xs transition-all flex items-center gap-4 group">

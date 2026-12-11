@@ -56,11 +56,11 @@ export function AboutCTASection() {
                                 <span>+91 94839 00043</span>
                             </a>
                             <a 
-                                href="mailto:rebalancetherapy25@gmail.com" 
+                                href="mailto:support@rebalancetherapy.co.in" 
                                 className="group flex items-center justify-center gap-3 rounded-full bg-white px-8 py-4 border border-primary/10 shadow-lg font-normal text-primary hover:shadow-xl hover:border-primary/20 transition-all duration-500 hover:-translate-y-1 w-full sm:w-auto"
                             >
                                 <Mail className="w-5 h-5 text-accent group-hover:scale-110 transition-transform duration-300" />
-                                <span>rebalancetherapy25@gmail.com</span>
+                                <span>support@rebalancetherapy.co.in</span>
                             </a>
                         </div>
 

@@ -1,71 +1,93 @@
 import { Request, Response } from 'express';
 import { Therapist, Availability, Review } from '../models';
-import { extractWeeklyTemplate } from '../utils/schedule';
+import { extractWeeklyTemplate, getTodayDateStringIST, isSlotInPast } from '../utils/schedule';
 import { sendData, sendError } from '../lib/http';
 
-const toDateString = (d: Date) => d.toISOString().slice(0, 10);
-
-const getAvailableTherapistIds = async (availability: 'today' | 'this_week'): Promise<any[]> => {
-    const today = new Date();
+const getUpcomingDatesIST = (numDays: number): string[] => {
+    const todayStr = getTodayDateStringIST();
+    const base = new Date(`${todayStr}T00:00:00.000Z`);
     const dates: string[] = [];
-    const numDays = availability === 'today' ? 1 : 7;
     for (let i = 0; i < numDays; i++) {
-        const d = new Date(today.getTime() + i * 24 * 60 * 60 * 1000);
-        dates.push(toDateString(d));
+        const d = new Date(base);
+        d.setUTCDate(base.getUTCDate() + i);
+        dates.push(d.toISOString().slice(0, 10));
     }
+    return dates;
+};
 
+const computeAvailabilitySets = async (): Promise<{
+    todayIds: any[];
+    thisWeekIds: any[];
+    todayIdsSet: Set<string>;
+    thisWeekIdsSet: Set<string>;
+}> => {
+    const dates = getUpcomingDatesIST(7);
+    const todayDate = dates[0]!;
     const now = new Date();
 
-    // 1. Fetch any date-level overrides or booked slot records for these dates
-    const overrideDocs = await Availability.find({ date: { $in: dates } }).lean();
+    const [overrideDocs, allTherapists] = await Promise.all([
+        Availability.find({ date: { $in: dates } }).lean(),
+        Therapist.find({}, { _id: 1, weeklyAvailability: 1, availability: 1 }).lean(),
+    ]);
 
     // Map of `${therapistId}_${date}` -> hasOpenSlot (boolean)
     const overrideMap = new Map<string, boolean>();
     overrideDocs.forEach((doc: any) => {
+        const dateStr = String(doc.date);
         const hasOpenSlot = (doc.slots || []).some((s: any) =>
-            !s.isBooked && (!s.reservedUntil || new Date(s.reservedUntil) <= now)
+            !s.isBooked &&
+            (!s.reservedUntil || new Date(s.reservedUntil) <= now) &&
+            !isSlotInPast(dateStr, String(s.time || ''))
         );
-        overrideMap.set(`${doc.therapistId.toString()}_${doc.date}`, hasOpenSlot);
+        overrideMap.set(`${doc.therapistId.toString()}_${dateStr}`, hasOpenSlot);
     });
 
-    // 2. Fetch all therapists (with weeklyAvailability and availability templates)
-    const allTherapists = await Therapist.find({}, { _id: 1, weeklyAvailability: 1, availability: 1 }).lean();
-
-    const availableIds: any[] = [];
+    const todayIds: any[] = [];
+    const thisWeekIds: any[] = [];
+    const todayIdsSet = new Set<string>();
+    const thisWeekIdsSet = new Set<string>();
 
     for (const t of allTherapists) {
         const tId = t._id.toString();
         const weeklyTemplate = extractWeeklyTemplate(t);
 
-        // Check if therapist has an open slot on AT LEAST ONE date in the requested range
-        let isAvailable = false;
+        let isAvailableToday = false;
+        let isAvailableThisWeek = false;
+
         for (const dateStr of dates) {
             const overrideKey = `${tId}_${dateStr}`;
+            let hasSlotForDate = false;
+
             if (overrideMap.has(overrideKey)) {
-                if (overrideMap.get(overrideKey) === true) {
-                    isAvailable = true;
-                    break;
-                }
-                // If override exists and hasOpenSlot is false, this specific date is fully booked/blocked.
-                continue;
+                hasSlotForDate = overrideMap.get(overrideKey) === true;
+            } else {
+                const dateObj = new Date(`${dateStr}T00:00:00.000Z`);
+                const dow = dateObj.getUTCDay();
+                const templateForDay = weeklyTemplate.find(item => item.dayOfWeek === dow);
+                const rawSlots = Array.isArray(templateForDay?.slots) ? templateForDay.slots : [];
+                hasSlotForDate = rawSlots.some(slotTime => !isSlotInPast(dateStr, String(slotTime)));
             }
 
-            // If no date-level record exists, fall back to the therapist's recurring weekly template
-            const dateObj = new Date(`${dateStr}T00:00:00.000Z`);
-            const dow = dateObj.getUTCDay();
-            const templateForDay = weeklyTemplate.find(item => item.dayOfWeek === dow);
-            if (templateForDay && Array.isArray(templateForDay.slots) && templateForDay.slots.length > 0) {
-                isAvailable = true;
-                break;
+            if (hasSlotForDate) {
+                isAvailableThisWeek = true;
+                if (dateStr === todayDate) {
+                    isAvailableToday = true;
+                }
+                if (isAvailableToday && isAvailableThisWeek) break;
             }
         }
 
-        if (isAvailable) {
-            availableIds.push(t._id);
+        if (isAvailableToday) {
+            todayIds.push(t._id);
+            todayIdsSet.add(tId);
+        }
+        if (isAvailableThisWeek) {
+            thisWeekIds.push(t._id);
+            thisWeekIdsSet.add(tId);
         }
     }
 
-    return availableIds;
+    return { todayIds, thisWeekIds, todayIdsSet, thisWeekIdsSet };
 };
 
 export const getTherapists = async (req: Request, res: Response) => {
@@ -171,13 +193,11 @@ export const getTherapists = async (req: Request, res: Response) => {
             query.ratingAverage = { $gte: Number(rating) };
         }
 
-        let thisWeekIdsSet: Set<string> | null = null;
-        if (availability === 'today' || availability === 'this_week') {
-            const availableTherapistIds = await getAvailableTherapistIds(availability as 'today' | 'this_week');
-            if (availability === 'this_week') {
-                thisWeekIdsSet = new Set(availableTherapistIds.map(id => id.toString()));
-            }
-            query._id = { $in: availableTherapistIds };
+        const { todayIds, thisWeekIds, todayIdsSet, thisWeekIdsSet } = await computeAvailabilitySets();
+        if (availability === 'today') {
+            query._id = { $in: todayIds };
+        } else if (availability === 'this_week') {
+            query._id = { $in: thisWeekIds };
         }
 
         const sortMap: Record<string, Record<string, 1 | -1>> = {
@@ -200,19 +220,16 @@ export const getTherapists = async (req: Request, res: Response) => {
             Therapist.distinct('languages')
         ]);
 
-        if (!thisWeekIdsSet) {
-            const thisWeekIds = await getAvailableTherapistIds('this_week');
-            thisWeekIdsSet = new Set(thisWeekIds.map(id => id.toString()));
-        }
-
         const normalizedTherapists = therapists.map((therapist: any) => ({
             ...therapist,
             weeklyAvailability: therapist.weeklyAvailability?.length
                 ? therapist.weeklyAvailability
                 : extractWeeklyTemplate(therapist),
-            isAvailableThisWeek: thisWeekIdsSet!.has(therapist._id.toString()),
+            isAvailableToday: todayIdsSet.has(therapist._id.toString()),
+            isAvailableThisWeek: thisWeekIdsSet.has(therapist._id.toString()),
         }));
 
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         return sendData(res, {
             therapists: normalizedTherapists,
             page: Number(page),
@@ -236,6 +253,7 @@ export const getTherapistById = async (req: Request, res: Response) => {
             }
             const reviews = await Review.find({ therapistId: therapist._id }).sort({ createdAt: -1 }).lean();
             (obj as any).reviews = reviews;
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
             return sendData(res, obj);
         } else {
             return sendError(res, 404, 'Therapist not found', { code: 'THERAPIST_NOT_FOUND' });

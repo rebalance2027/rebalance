@@ -40,7 +40,7 @@ export default function PrivacyPage() {
                     <h2 className="text-xl font-bold text-foreground sm:text-2xl">4. Contact & Grievance Officer</h2>
                     <p className="text-sm sm:text-base">
                         If you have questions about this Privacy Policy or wish to exercise your data rights, contact <strong className="text-foreground">REBALANCETHERAPY LLP</strong> at{' '}
-                        <a href="mailto:rebalancetherapy25@gmail.com" className="text-primary font-semibold hover:underline">rebalancetherapy25@gmail.com</a>{' '}
+                        <a href="mailto:support@rebalancetherapy.co.in" className="text-primary font-semibold hover:underline">support@rebalancetherapy.co.in</a>{' '}
                         or <a href="tel:+919483900043" className="text-primary font-semibold hover:underline">+91 94839 00043</a>.
                     </p>
                 </section>

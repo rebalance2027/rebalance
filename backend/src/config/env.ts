@@ -86,8 +86,8 @@ const config = {
         .filter(Boolean),
     resendApiKey: optional('RESEND_API_KEY'),
     emailFrom: normalizeEmailFrom(optional('EMAIL_FROM')),
-    adminEmail: optional('ADMIN_EMAIL') || 'rebalancetherapy25@gmail.com',
-    adminInquiryEmail: optional('ADMIN_INQUIRY_EMAIL') || optional('ADMIN_EMAIL') || 'rebalancetherapy25@gmail.com',
+    adminEmail: optional('ADMIN_EMAIL') || 'support@rebalancetherapy.co.in',
+    adminInquiryEmail: optional('ADMIN_INQUIRY_EMAIL') || optional('ADMIN_EMAIL') || 'support@rebalancetherapy.co.in',
     isProduction: env === 'production',
 };
 

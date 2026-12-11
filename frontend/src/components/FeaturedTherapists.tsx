@@ -11,6 +11,7 @@ import api from '@/lib/api';
 interface Therapist {
     _id: string;
     name: string;
+    credentials?: string;
     specialties: string[];
     price: number;
     bio: string;
@@ -78,10 +79,12 @@ export default function FeaturedTherapists() {
                             </div>
                             
                             {/* Badge: Star Rating */}
-                            <div className="absolute top-4 right-4 z-10 flex items-center gap-1 bg-white/95 backdrop-blur-md text-foreground px-2.5 py-1 rounded-full text-[10px] font-bold border border-white/20 shadow-sm">
-                                <Star className="w-3.5 h-3.5 fill-yellow-500 text-yellow-500 pointer-events-none" /> 
-                                <span>{t.ratingAverage?.toFixed(1) || '4.9'}</span>
-                            </div>
+                            {t.ratingAverage > 0 && (
+                                <div className="absolute top-4 right-4 z-10 flex items-center gap-1 bg-white/95 backdrop-blur-md text-foreground px-2.5 py-1 rounded-full text-[10px] font-bold border border-white/20 shadow-sm">
+                                    <Star className="w-3.5 h-3.5 fill-yellow-500 text-yellow-500 pointer-events-none" /> 
+                                    <span>{t.ratingAverage.toFixed(1)}</span>
+                                </div>
+                            )}
                         </div>
                         
                         {/* Card Details */}
@@ -92,7 +95,7 @@ export default function FeaturedTherapists() {
                                     <h3 className="text-xl font-display font-semibold text-foreground leading-tight tracking-tight">
                                         {t.name}
                                     </h3>
-                                    <p className="text-xs text-muted-foreground mt-1 font-medium">Therapist (Online)</p>
+                                    <p className="text-xs text-muted-foreground mt-1 font-medium">{t.credentials || 'Therapist (Online)'}</p>
                                 </div>
 
                                 {/* Specialties Tags */}

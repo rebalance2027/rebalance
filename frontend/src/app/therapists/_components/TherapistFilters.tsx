@@ -23,9 +23,12 @@ export interface Therapist {
     price: number;
     profileImage?: string;
     ratingAverage: number;
+    experienceYears?: number;
+    totalSessions?: number;
     gender?: string;
     languages?: string[];
     sessionTypes?: string[];
+    isAvailableToday?: boolean;
     isAvailableThisWeek?: boolean;
 }
 
@@ -82,9 +85,16 @@ export default function TherapistFilters({
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(initialTotalPages);
     const [totalItems, setTotalItems] = useState(initialTotalItems);
-    const [isInitialMount, setIsInitialMount] = useState(true);
+    const hasHydratedRef = useRef(false);
 
     const sentinelRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        setTherapists(initialTherapists);
+        setTotalPages(initialTotalPages);
+        setTotalItems(initialTotalItems);
+        setAvailableLanguages(initialLanguages);
+    }, [initialTherapists, initialTotalPages, initialTotalItems, initialLanguages]);
 
     const updateFilter = (key: keyof FilterState, value: string) => {
         setFilters(prev => ({ ...prev, [key]: value }));
@@ -146,18 +156,17 @@ export default function TherapistFilters({
         return params;
     }, [debouncedSearch, filters]);
 
-    // Fetch Page 1 whenever filters change
+    // Fetch Page 1 on mount (to bypass Next.js client router cache) and whenever filters change
     useEffect(() => {
-        if (isInitialMount) {
-            setIsInitialMount(false);
-            return;
-        }
-
         let isMounted = true;
+        const isFirstFetch = !hasHydratedRef.current;
+        hasHydratedRef.current = true;
 
         const fetchFirstPage = async () => {
             try {
-                setLoading(true);
+                if (!isFirstFetch || initialTherapists.length === 0) {
+                    setLoading(true);
+                }
                 setCurrentPage(1);
                 const params = getFilterParams(1);
                 const response = await api.get('/therapists', { params });
@@ -173,7 +182,9 @@ export default function TherapistFilters({
             } catch (err) {
                 if (!isMounted) return;
                 console.error('Failed to fetch therapists:', err);
-                setError("Failed to load therapists. Take your time - we'll be here when you're ready.");
+                if (!isFirstFetch || initialTherapists.length === 0) {
+                    setError("Failed to load therapists. Take your time - we'll be here when you're ready.");
+                }
             } finally {
                 if (isMounted) setLoading(false);
             }
@@ -184,7 +195,7 @@ export default function TherapistFilters({
         return () => {
             isMounted = false;
         };
-    }, [getFilterParams, isInitialMount]);
+    }, [getFilterParams, initialTherapists.length]);
 
     // Load next page on scroll
     const loadMore = useCallback(async () => {
@@ -323,11 +334,11 @@ export default function TherapistFilters({
                                 <div className="flex items-center gap-6 text-sm font-medium text-foreground">
                                     <div className="flex items-center gap-2">
                                         <Users className="w-4 h-4 text-muted-foreground" />
-                                        <span>1500+<br/><span className="text-[10px] text-muted-foreground uppercase tracking-widest">Sessions</span></span>
+                                        <span>{featuredTherapist.totalSessions ?? 0}+<br/><span className="text-[10px] text-muted-foreground uppercase tracking-widest">Sessions</span></span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Clock className="w-4 h-4 text-muted-foreground" />
-                                        <span>8+<br/><span className="text-[10px] text-muted-foreground uppercase tracking-widest">Years Exp.</span></span>
+                                        <span>{featuredTherapist.experienceYears ?? 0}+<br/><span className="text-[10px] text-muted-foreground uppercase tracking-widest">Years Exp.</span></span>
                                     </div>
                                 </div>
                                 
@@ -345,10 +356,22 @@ export default function TherapistFilters({
                                 </div>
                                 
                                 <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 pt-2">
-                                    <div className="flex items-center gap-1.5 text-sm font-light text-green-600">
-                                        <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                                        Available Today
-                                    </div>
+                                    {featuredTherapist.isAvailableToday ? (
+                                        <div className="flex items-center gap-1.5 text-sm font-light text-green-600">
+                                            <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                                            Available Today
+                                        </div>
+                                    ) : featuredTherapist.isAvailableThisWeek ? (
+                                        <div className="flex items-center gap-1.5 text-sm font-light text-emerald-700">
+                                            <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                                            Available This Week
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-1.5 text-sm font-light text-muted-foreground">
+                                            <div className="w-2 h-2 rounded-full bg-muted-foreground/40"></div>
+                                            Check Availability
+                                        </div>
+                                    )}
                                     <NavButton href={`/therapists/${featuredTherapist._id}`} className="rounded-full bg-primary hover:bg-primary/90">
                                         <Calendar className="w-4 h-4 mr-2" /> Book Session
                                     </NavButton>

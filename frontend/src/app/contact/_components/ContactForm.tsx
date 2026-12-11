@@ -86,7 +86,7 @@ export default function ContactForm() {
             toast({
                 variant: 'error',
                 title: 'Network error',
-                description: 'Unable to reach the server. Please check your connection or email us directly at rebalancetherapy25@gmail.com.',
+                description: 'Unable to reach the server. Please check your connection or email us directly at support@rebalancetherapy.co.in.',
             });
         } finally {
             setIsSubmitting(false);

@@ -29,7 +29,7 @@ export default function AboutPage() {
             "@type": "ContactPoint",
             telephone: "+91-9483900043",
             contactType: "customer support",
-            email: "rebalancetherapy25@gmail.com"
+            email: "support@rebalancetherapy.co.in"
         }
     };
 

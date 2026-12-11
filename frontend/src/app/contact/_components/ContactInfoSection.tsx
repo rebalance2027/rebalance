@@ -6,9 +6,9 @@ const CONTACT_INFO = [
     {
         icon: Mail,
         title: "Email Us",
-        detail: "rebalancetherapy25@gmail.com",
+        detail: "support@rebalancetherapy.co.in",
         subtext: "We aim to reply within 24 hours.",
-        link: "mailto:rebalancetherapy25@gmail.com"
+        link: "mailto:support@rebalancetherapy.co.in"
     },
     {
         icon: Phone,

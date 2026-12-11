@@ -1,10 +1,12 @@
-import dynamic from 'next/dynamic';
+import nextDynamic from 'next/dynamic';
 import { TherapistFiltersSkeleton } from '@/components/loading/skeletons';
 import { getApiBaseUrl, isLocalApiBaseUrl, unwrapApiData } from '@/lib/runtime';
 
-const TherapistFilters = dynamic(() => import('./_components/TherapistFilters'), {
+const TherapistFilters = nextDynamic(() => import('./_components/TherapistFilters'), {
     loading: () => <TherapistFiltersSkeleton />,
 });
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
     title: 'Find a Therapist | Rebalance',
@@ -24,7 +26,8 @@ export default async function TherapistListingPage() {
 
         if (!shouldSkipOptionalFetch) {
             const response = await fetch(`${apiUrl}/therapists?page=1&limit=12`, {
-                next: { revalidate: 30 } // Cache base list for 30 seconds
+                cache: 'no-store',
+                next: { revalidate: 0 },
             });
         
             if (response.ok) {
