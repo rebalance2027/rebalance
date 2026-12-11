@@ -101,7 +101,7 @@ export default function FeaturedTherapists() {
                                 {/* Specialties Tags */}
                                 <div className="flex flex-wrap gap-1.5">
                                     {t.specialties.slice(0, 3).map(tag => (
-                                        <span key={tag} className="px-2.5 py-0.5 bg-accent/10 text-accent rounded-full text-[9px] font-bold uppercase tracking-wider">
+                                        <span key={tag} className="px-2.5 py-0.5 bg-[#FAF2F4] text-[#581C2B] border border-[#F0E2E6] rounded-full text-[9px] font-bold uppercase tracking-wider">
                                             {tag}
                                         </span>
                                     ))}

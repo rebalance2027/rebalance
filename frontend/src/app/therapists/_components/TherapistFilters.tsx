@@ -321,7 +321,7 @@ export default function TherapistFilters({
                             </div>
                             
                             <div className="flex flex-col justify-center flex-1 space-y-4">
-                                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent font-normal text-[10px] tracking-widest uppercase w-fit">
+                                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/15 font-medium text-[10px] tracking-widest uppercase w-fit">
                                     <Sparkles className="w-3 h-3" />
                                     Featured Therapist
                                 </div>
@@ -344,12 +344,12 @@ export default function TherapistFilters({
                                 
                                 <div className="flex flex-wrap gap-2 pt-1">
                                     {featuredTherapist.specialties.slice(0, 2).map(s => (
-                                        <span key={s} className="px-2.5 py-1 rounded-full bg-accent/5 text-accent text-xs font-light">
+                                        <span key={s} className="px-3 py-1 rounded-full bg-white text-primary border border-primary/15 text-xs font-medium shadow-sm">
                                             {s}
                                         </span>
                                     ))}
                                     {featuredTherapist.specialties.length > 2 && (
-                                        <span className="px-2.5 py-1 rounded-full bg-accent/5 text-accent text-xs font-light">
+                                        <span className="px-3 py-1 rounded-full bg-white text-primary border border-primary/15 text-xs font-medium shadow-sm">
                                             +{featuredTherapist.specialties.length - 2} More
                                         </span>
                                     )}
