@@ -9,6 +9,7 @@ import { therapistBookingRescheduledEmail } from '../emails/templates/therapistB
 import { bookingCancelledEmail } from '../emails/templates/bookingCancelled';
 import { therapistBookingCancelledEmail } from '../emails/templates/therapistBookingCancelled';
 import { paymentFailedEmail } from '../emails/templates/paymentFailed';
+import { emailLayout, esc } from '../emails/templates/layout';
 import { formatSlotTime } from '../utils/schedule';
 import { maskEmail } from '../utils/mask';
 import config from '../config/env';
@@ -49,6 +50,61 @@ export const resolveTherapistInfo = async (therapistRef: any): Promise<{ name: s
 export const resolveTherapistEmail = async (therapistRef: any): Promise<string | undefined> => {
     const info = await resolveTherapistInfo(therapistRef);
     return info.email;
+};
+
+const queueAdminBookingNotice = async (options: {
+    therapistEmail?: string | undefined;
+    clientEmail?: string | undefined;
+    subject: string;
+    title: string;
+    heading: string;
+    summary: string;
+    details: Array<{ label: string; value?: string | undefined; strike?: boolean }>;
+    actionUrl?: string | undefined;
+    actionLabel?: string | undefined;
+    bookingId: unknown;
+}) => {
+    const adminEmail = config.adminEmail?.trim();
+    if (!adminEmail) return;
+
+    // Avoid duplicate email if resolveTherapistInfo already fell back to adminEmail
+    if (options.therapistEmail && options.therapistEmail.toLowerCase() === adminEmail.toLowerCase()) {
+        return;
+    }
+    if (options.clientEmail && options.clientEmail.toLowerCase() === adminEmail.toLowerCase()) {
+        return;
+    }
+
+    const detailRows = options.details
+        .filter((item) => Boolean(item.value))
+        .map((item) => {
+            const safeVal = esc(String(item.value));
+            const formatted = item.strike ? `<del>${safeVal}</del>` : safeVal;
+            return `<p class="p" style="margin: 0 0 8px 0;"><strong>${esc(item.label)}:</strong> ${formatted}</p>`;
+        })
+        .join('');
+
+    const actionBlock = options.actionUrl
+        ? `<p class="p" style="margin-top: 20px;"><a class="btn" href="${esc(options.actionUrl)}" target="_blank" rel="noopener noreferrer">${esc(options.actionLabel || 'Open Meeting Link')}</a></p>`
+        : '';
+
+    const body = `
+      <h1 class="h1">${esc(options.heading)}</h1>
+      <p class="p">${esc(options.summary)}</p>
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 20px 0;">
+        ${detailRows}
+      </div>
+      ${actionBlock}
+    `;
+
+    const html = emailLayout({
+        title: options.title,
+        preheader: options.subject,
+        body,
+    });
+
+    await queueEmail(adminEmail, options.subject, html);
+    console.log(`[Notification] Admin email queued for ${adminEmail} (booking ${options.bookingId})`);
 };
 
 const ensureBookingWithRelations = async (bookingOrId: any) => {
@@ -128,6 +184,26 @@ export const sendBookingConfirmedNotification = async (bookingOrId: any): Promis
             console.log(`[Notification] No therapist email registered for therapist ${therapistInfo.name}`);
         }
 
+        // 3. Notify admin email of confirmed booking
+        await queueAdminBookingNotice({
+            therapistEmail: therapistInfo.email,
+            clientEmail,
+            subject: `[Admin] New Booking Confirmed: ${clientName} with ${therapistInfo.name} (${booking.date} at ${formatSlotTime(booking.time)})`,
+            title: 'Admin: New Session Booked',
+            heading: 'New Session Booked',
+            summary: `A session between ${clientName} and ${therapistInfo.name} has been confirmed.`,
+            details: [
+                { label: 'Therapist', value: therapistInfo.name },
+                { label: 'Client', value: clientEmail ? `${clientName} (${clientEmail})` : clientName },
+                { label: 'Date', value: booking.date },
+                { label: 'Time', value: formatSlotTime(booking.time) },
+                { label: 'Type', value: booking.sessionType },
+                { label: 'Booking ID', value: String(booking._id) },
+            ],
+            ...(booking.meetingLink ? { actionUrl: booking.meetingLink, actionLabel: 'Join Session' } : {}),
+            bookingId: booking._id,
+        });
+
         return true;
     } catch (error) {
         console.error('[Notification] Error sending booking confirmed notification:', error);
@@ -184,6 +260,27 @@ export const sendMeetingLinkAddedNotification = async (bookingOrId: any): Promis
         } else {
             console.log(`[Notification] No therapist email registered for therapist ${therapistInfo.name}`);
         }
+
+        // 3. Notify admin email of meeting link update
+        await queueAdminBookingNotice({
+            therapistEmail: therapistInfo.email,
+            clientEmail,
+            subject: `[Admin] Meeting Link Updated: ${clientName} with ${therapistInfo.name} (${booking.date} at ${formatSlotTime(booking.time)})`,
+            title: 'Admin: Meeting Link Updated',
+            heading: 'Meeting Link Updated',
+            summary: `The meeting link for ${clientName}'s session with ${therapistInfo.name} was updated.`,
+            details: [
+                { label: 'Therapist', value: therapistInfo.name },
+                { label: 'Client', value: clientEmail ? `${clientName} (${clientEmail})` : clientName },
+                { label: 'Date', value: booking.date },
+                { label: 'Time', value: formatSlotTime(booking.time) },
+                { label: 'Meeting Link', value: booking.meetingLink },
+                { label: 'Booking ID', value: String(booking._id) },
+            ],
+            actionUrl: booking.meetingLink,
+            actionLabel: 'Open Meeting Link',
+            bookingId: booking._id,
+        });
 
         return true;
     } catch (error) {
@@ -301,6 +398,26 @@ export const sendBookingRescheduledNotification = async (
             console.warn(`[Notification] No recipient email found for therapist ${therapistInfo.name}`);
         }
 
+        // 3. Notify admin email of rescheduled session
+        await queueAdminBookingNotice({
+            therapistEmail: therapistInfo.email,
+            clientEmail,
+            subject: `[Admin] Session Rescheduled: ${clientName} with ${therapistInfo.name} (${booking.date} at ${formatSlotTime(booking.time)})`,
+            title: 'Admin: Session Rescheduled',
+            heading: 'Session Rescheduled',
+            summary: `A session between ${clientName} and ${therapistInfo.name} has been rescheduled.`,
+            details: [
+                { label: 'Therapist', value: therapistInfo.name },
+                { label: 'Client', value: clientEmail ? `${clientName} (${clientEmail})` : clientName },
+                { label: 'Previous Time', value: `${previousDate} at ${formatSlotTime(previousTime)}`, strike: true },
+                { label: 'New Time', value: `${booking.date} at ${formatSlotTime(booking.time)}` },
+                { label: 'Type', value: booking.sessionType },
+                { label: 'Booking ID', value: String(booking._id) },
+            ],
+            ...(booking.meetingLink ? { actionUrl: booking.meetingLink, actionLabel: 'Join Session' } : {}),
+            bookingId: booking._id,
+        });
+
         return true;
     } catch (error) {
         console.error('[Notification] Error sending booking rescheduled notification:', error);
@@ -352,6 +469,24 @@ export const sendBookingCancelledNotification = async (bookingOrId: any): Promis
         } else {
             console.warn(`[Notification] No recipient email found for therapist ${therapistInfo.name}`);
         }
+
+        // 3. Notify admin email of cancelled session
+        await queueAdminBookingNotice({
+            therapistEmail: therapistInfo.email,
+            clientEmail,
+            subject: `[Admin] Session Cancelled: ${clientName} with ${therapistInfo.name} (${booking.date} at ${formatSlotTime(booking.time)})`,
+            title: 'Admin: Session Cancelled',
+            heading: 'Session Cancelled',
+            summary: `A session between ${clientName} and ${therapistInfo.name} has been cancelled.`,
+            details: [
+                { label: 'Therapist', value: therapistInfo.name },
+                { label: 'Client', value: clientEmail ? `${clientName} (${clientEmail})` : clientName },
+                { label: 'Scheduled Date', value: booking.date },
+                { label: 'Scheduled Time', value: formatSlotTime(booking.time) },
+                { label: 'Booking ID', value: String(booking._id) },
+            ],
+            bookingId: booking._id,
+        });
 
         return true;
     } catch (error) {
