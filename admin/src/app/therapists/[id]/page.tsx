@@ -6,20 +6,13 @@ import Link from 'next/link';
 import {
     ArrowLeft, Calendar as CalendarIcon, Clock, Link as LinkIcon,
     User as UserIcon, Star, IndianRupee, CalendarDays, Save,
-    Copy, Sunrise, Sun, Sunset, X, Lock,
+    Copy, Sunrise, Sun, Sunset, Moon, X, Lock,
 } from 'lucide-react';
 import api from '@/lib/axios';
-import { formatSlotTime } from '@/lib/date';
+import { formatSlotTime, SLOT_PERIODS } from '@/lib/date';
 
-// ── Time presets ──────────────────────────────────────────────────────────
-const ALL_PRESETS: string[] = [];
-for (let h = 6; h <= 21; h++) {
-    ALL_PRESETS.push(`${String(h).padStart(2, '0')}:00`);
-    if (h < 21) ALL_PRESETS.push(`${String(h).padStart(2, '0')}:30`);
-}
-const MORNING   = ALL_PRESETS.filter(s => Number(s.slice(0, 2)) < 12);
-const AFTERNOON = ALL_PRESETS.filter(s => { const h = Number(s.slice(0, 2)); return h >= 12 && h < 17; });
-const EVENING   = ALL_PRESETS.filter(s => Number(s.slice(0, 2)) >= 17);
+// ── Time presets (24h) ────────────────────────────────────────────────────
+const { morning: MORNING, afternoon: AFTERNOON, evening: EVENING, night: NIGHT } = SLOT_PERIODS;
 
 const WEEKDAYS = [
     { label: 'Monday',    short: 'Mon', dayOfWeek: 1 },
@@ -244,6 +237,7 @@ function WeeklyScheduleEditor({ therapistId, initial }: { therapistId: string; i
                                         <PeriodGroup label="Morning"   icon={<Sunrise className="w-3.5 h-3.5 text-amber-400/80" />} slots={MORNING}   selected={slots} onToggle={t => toggleSlot(dayOfWeek, t)} />
                                         <PeriodGroup label="Afternoon" icon={<Sun     className="w-3.5 h-3.5 text-amber-500" />}    slots={AFTERNOON} selected={slots} onToggle={t => toggleSlot(dayOfWeek, t)} />
                                         <PeriodGroup label="Evening"   icon={<Sunset  className="w-3.5 h-3.5 text-purple-400/80" />}  slots={EVENING}   selected={slots} onToggle={t => toggleSlot(dayOfWeek, t)} />
+                                        <PeriodGroup label="Night"     icon={<Moon    className="w-3.5 h-3.5 text-indigo-400/80" />}  slots={NIGHT}     selected={slots} onToggle={t => toggleSlot(dayOfWeek, t)} />
                                     </div>
                                 </div>
                             );
@@ -312,6 +306,7 @@ function WeeklyScheduleEditor({ therapistId, initial }: { therapistId: string; i
                                         <PeriodGroup label="Morning"   icon={<Sunrise className="w-3.5 h-3.5 text-amber-400" />} slots={MORNING}   selected={slots} onToggle={t => toggleSlot(dayOfWeek, t)} />
                                         <PeriodGroup label="Afternoon" icon={<Sun     className="w-3.5 h-3.5 text-amber-500" />} slots={AFTERNOON} selected={slots} onToggle={t => toggleSlot(dayOfWeek, t)} />
                                         <PeriodGroup label="Evening"   icon={<Sunset  className="w-3.5 h-3.5 text-purple-400" />} slots={EVENING}   selected={slots} onToggle={t => toggleSlot(dayOfWeek, t)} />
+                                        <PeriodGroup label="Night"     icon={<Moon    className="w-3.5 h-3.5 text-indigo-400" />} slots={NIGHT}     selected={slots} onToggle={t => toggleSlot(dayOfWeek, t)} />
                                     </div>
                                 </div>
                             );

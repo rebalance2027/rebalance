@@ -7,13 +7,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
     Video, Phone, MessageCircle, Lock, Globe, Clock,
     Loader2, CheckCircle2, Tag, ChevronDown, ShieldCheck, Calendar, User, Mail,
-    Sunrise, Sun, Sunset, ChevronLeft, ChevronRight, FileText,
+    Sunrise, Sun, Sunset, Moon, ChevronLeft, ChevronRight, FileText,
     AlertCircle, RotateCcw, Sparkles, LogIn, UserPlus, Eye, EyeOff
 } from 'lucide-react';
 import { getApiBaseUrl, unwrapApiData } from '@/lib/runtime';
 import { CSRF_HEADER_NAME, ensureCsrfToken } from '@/lib/auth';
 import { buildDateOptions, filterPastSlots, isSlotInPast, type DateOption, type LegacyAvailability } from '@/lib/booking';
-import { formatSlotTime } from '@/lib/date';
+import { formatSlotTime, groupSlotsByPeriod } from '@/lib/date';
 import { emailPattern } from '@/lib/form-validation';
 import api from '@/lib/api';
 
@@ -25,17 +25,6 @@ const FORMAT_META: Record<string, { icon: React.ReactNode; label: string; desc: 
     Video: { icon: <Video className="w-4 h-4" />, label: 'Video Call', desc: 'Face-to-face via video' },
     Phone: { icon: <Phone className="w-4 h-4" />, label: 'Phone Call', desc: 'Voice-only consultation' },
     Chat:  { icon: <MessageCircle className="w-4 h-4" />, label: 'Chat', desc: 'Text-based session' },
-};
-
-const groupSlotsByPeriod = (slots: string[]) => {
-    const morning: string[] = [], afternoon: string[] = [], evening: string[] = [];
-    slots.forEach((s) => {
-        const h = parseInt(s.split(':')[0], 10);
-        if (h < 12) morning.push(s);
-        else if (h < 17) afternoon.push(s);
-        else evening.push(s);
-    });
-    return { morning, afternoon, evening };
 };
 
 interface OrderData { orderId: string; amount: number; currency: string; bookingId: string; keyId?: string; }
@@ -973,12 +962,13 @@ export default function BookingFlow({
                                 ) : liveSlots.length > 0 ? (
                                     <div className="space-y-4">
                                         {(() => {
-                                            const { morning, afternoon, evening } = groupSlotsByPeriod(liveSlots);
+                                            const { morning, afternoon, evening, night } = groupSlotsByPeriod(liveSlots);
                                             return (
                                                 <>
                                                     <SlotGroup label="Morning" icon={<Sunrise className="w-3 h-3" />} slots={morning} />
                                                     <SlotGroup label="Afternoon" icon={<Sun className="w-3 h-3" />} slots={afternoon} />
                                                     <SlotGroup label="Evening" icon={<Sunset className="w-3 h-3" />} slots={evening} />
+                                                    <SlotGroup label="Night" icon={<Moon className="w-3 h-3" />} slots={night} />
                                                 </>
                                             );
                                         })()}

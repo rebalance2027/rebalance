@@ -3,23 +3,16 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
-import { formatSlotTime } from '@/lib/date';
+import { ALL_SLOT_PRESETS as ALL_PRESETS, formatSlotTime, SLOT_PERIODS } from '@/lib/date';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
     CalendarDays, Clock, Lock, CheckCircle2,
-    LayoutTemplate, Save, Copy, Sunrise, Sun, Sunset, X,
+    LayoutTemplate, Save, Copy, Sunrise, Sun, Sunset, Moon, X,
 } from 'lucide-react';
 
-// ── Time presets: 6:00 AM – 9:00 PM, every 30 min ────────────────────────
-const ALL_PRESETS: string[] = [];
-for (let h = 6; h <= 21; h++) {
-    ALL_PRESETS.push(`${String(h).padStart(2, '0')}:00`);
-    if (h < 21) ALL_PRESETS.push(`${String(h).padStart(2, '0')}:30`);
-}
-const MORNING   = ALL_PRESETS.filter(s => Number(s.slice(0, 2)) < 12);
-const AFTERNOON = ALL_PRESETS.filter(s => { const h = Number(s.slice(0, 2)); return h >= 12 && h < 17; });
-const EVENING   = ALL_PRESETS.filter(s => Number(s.slice(0, 2)) >= 17);
+// ── Time presets: 24 hours, every 30 min ──────────────────────────────────
+const { morning: MORNING, afternoon: AFTERNOON, evening: EVENING, night: NIGHT } = SLOT_PERIODS;
 
 // ── Week days ──────────────────────────────────────────────────────────────
 const DAYS = [
@@ -268,6 +261,12 @@ function WeeklyTemplateTab({ onSaved }: { onSaved: () => void }) {
                                     booked={new Set()} held={new Set()}
                                     onToggle={t => toggleSlot(dayOfWeek, t)}
                                 />
+                                <PeriodGroup
+                                    label="Night" icon={<Moon className="w-3 h-3" />}
+                                    slots={NIGHT} selected={slots}
+                                    booked={new Set()} held={new Set()}
+                                    onToggle={t => toggleSlot(dayOfWeek, t)}
+                                />
                             </CardContent>
                         </Card>
                     );
@@ -434,6 +433,12 @@ function CalendarTab({ refreshKey }: { refreshKey: number }) {
                         <PeriodGroup
                             label="Evening" icon={<Sunset className="w-3 h-3" />}
                             slots={EVENING} selected={selectedSet}
+                            booked={bookedTimes} held={heldTimes}
+                            onToggle={toggleSlot}
+                        />
+                        <PeriodGroup
+                            label="Night" icon={<Moon className="w-3 h-3" />}
+                            slots={NIGHT} selected={selectedSet}
                             booked={bookedTimes} held={heldTimes}
                             onToggle={toggleSlot}
                         />

@@ -5,21 +5,14 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   CalendarDays, ChevronLeft, Clock, Lock, RefreshCcw, Save,
-  Wand2, Sunrise, Sun, Sunset, CheckCircle2, X, LayoutTemplate, Copy,
+  Wand2, Sunrise, Sun, Sunset, Moon, CheckCircle2, X, LayoutTemplate, Copy,
 } from 'lucide-react';
 import api from '@/lib/axios';
-import { formatSlotTime } from '@/lib/date';
+import { ALL_SLOT_PRESETS as ALL_PRESETS, formatSlotTime, SLOT_PERIODS } from '@/lib/date';
 import { useToast } from '@/components/ui/toaster';
 
-// ── Time presets: 6:00 AM – 9:00 PM, every 30 min ────────────────────────
-const ALL_PRESETS: string[] = [];
-for (let h = 6; h <= 21; h++) {
-  ALL_PRESETS.push(`${String(h).padStart(2, '0')}:00`);
-  if (h < 21) ALL_PRESETS.push(`${String(h).padStart(2, '0')}:30`);
-}
-const MORNING   = ALL_PRESETS.filter(s => Number(s.slice(0, 2)) < 12);
-const AFTERNOON = ALL_PRESETS.filter(s => { const h = Number(s.slice(0, 2)); return h >= 12 && h < 17; });
-const EVENING   = ALL_PRESETS.filter(s => Number(s.slice(0, 2)) >= 17);
+// ── Time presets: 24 hours, every 30 min ──────────────────────────────────
+const { morning: MORNING, afternoon: AFTERNOON, evening: EVENING, night: NIGHT } = SLOT_PERIODS;
 
 const WEEKDAYS = [
   { label: 'Monday',    short: 'Mon', dayOfWeek: 1 },
@@ -249,6 +242,7 @@ function WeeklyTemplateTab({ therapistId, onSaved }: { therapistId: string; onSa
                   <PeriodGroup label="Morning"   icon={<Sunrise className="w-3.5 h-3.5 text-amber-400/80" />} slots={MORNING}   selected={slots} booked={new Set()} held={new Set()} onToggle={t => toggleSlot(dayOfWeek, t)} />
                   <PeriodGroup label="Afternoon" icon={<Sun     className="w-3.5 h-3.5 text-amber-500" />}    slots={AFTERNOON} selected={slots} booked={new Set()} held={new Set()} onToggle={t => toggleSlot(dayOfWeek, t)} />
                   <PeriodGroup label="Evening"   icon={<Sunset  className="w-3.5 h-3.5 text-purple-400/80" />}  slots={EVENING}   selected={slots} booked={new Set()} held={new Set()} onToggle={t => toggleSlot(dayOfWeek, t)} />
+                  <PeriodGroup label="Night"     icon={<Moon    className="w-3.5 h-3.5 text-indigo-400/80" />}  slots={NIGHT}     selected={slots} booked={new Set()} held={new Set()} onToggle={t => toggleSlot(dayOfWeek, t)} />
                 </div>
               </div>
             );
@@ -313,6 +307,7 @@ function WeeklyTemplateTab({ therapistId, onSaved }: { therapistId: string; onSa
                   <PeriodGroup label="Morning"   icon={<Sunrise className="w-3.5 h-3.5 text-amber-400" />} slots={MORNING}   selected={slots} booked={new Set()} held={new Set()} onToggle={t => toggleSlot(dayOfWeek, t)} />
                   <PeriodGroup label="Afternoon" icon={<Sun     className="w-3.5 h-3.5 text-amber-500" />} slots={AFTERNOON} selected={slots} booked={new Set()} held={new Set()} onToggle={t => toggleSlot(dayOfWeek, t)} />
                   <PeriodGroup label="Evening"   icon={<Sunset  className="w-3.5 h-3.5 text-purple-400" />} slots={EVENING}   selected={slots} booked={new Set()} held={new Set()} onToggle={t => toggleSlot(dayOfWeek, t)} />
+                  <PeriodGroup label="Night"     icon={<Moon    className="w-3.5 h-3.5 text-indigo-400" />} slots={NIGHT}     selected={slots} booked={new Set()} held={new Set()} onToggle={t => toggleSlot(dayOfWeek, t)} />
                 </div>
               </div>
             );
@@ -518,6 +513,7 @@ function CalendarTab({ therapistId, refreshKey }: { therapistId: string; refresh
               <PeriodGroup label="Morning"   icon={<Sunrise className="w-3 h-3" />} slots={MORNING}   selected={selectedSet} booked={bookedTimes} held={heldTimes} onToggle={toggleSlot} />
               <PeriodGroup label="Afternoon" icon={<Sun     className="w-3 h-3" />} slots={AFTERNOON} selected={selectedSet} booked={bookedTimes} held={heldTimes} onToggle={toggleSlot} />
               <PeriodGroup label="Evening"   icon={<Sunset  className="w-3 h-3" />} slots={EVENING}   selected={selectedSet} booked={bookedTimes} held={heldTimes} onToggle={toggleSlot} />
+              <PeriodGroup label="Night"     icon={<Moon    className="w-3 h-3" />} slots={NIGHT}     selected={selectedSet} booked={bookedTimes} held={heldTimes} onToggle={toggleSlot} />
 
               {customSlots.length > 0 && (
                 <div>

@@ -43,4 +43,37 @@ export const formatCalendarDate = (date: string, locale = EN_IN_LOCALE) => (
   })
 );
 
+export const ALL_SLOT_PRESETS: string[] = Array.from({ length: 48 }, (_, index) => {
+  const hour = Math.floor(index / 2);
+  const minute = index % 2 === 0 ? '00' : '30';
+  return `${String(hour).padStart(2, '0')}:${minute}`;
+});
+
+export const groupSlotsByPeriod = (slots: string[]) => {
+  const morning: string[] = [];
+  const afternoon: string[] = [];
+  const evening: string[] = [];
+  const lateNight: string[] = [];
+  const earlyNight: string[] = [];
+
+  slots.forEach((slot) => {
+    const hour = parseInt(slot.split(':')[0] ?? '', 10);
+    if (Number.isNaN(hour)) return;
+    if (hour >= 6 && hour < 12) morning.push(slot);
+    else if (hour >= 12 && hour < 17) afternoon.push(slot);
+    else if (hour >= 17 && hour < 21) evening.push(slot);
+    else if (hour >= 21) lateNight.push(slot);
+    else earlyNight.push(slot);
+  });
+
+  return {
+    morning,
+    afternoon,
+    evening,
+    night: [...lateNight, ...earlyNight],
+  };
+};
+
+export const SLOT_PERIODS = groupSlotsByPeriod(ALL_SLOT_PRESETS);
+
 export { isSlotInPast, filterPastSlots, getTodayDateStringIST } from './booking';
