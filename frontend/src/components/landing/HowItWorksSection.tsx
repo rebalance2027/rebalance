@@ -1,5 +1,5 @@
 const STEPS = [
-    { step: '1', title: 'Find your match', desc: 'Answer a few questions so we can match you with the right therapist.' },
+    { step: '1', title: 'Find your match', desc: 'Explore our therapists and choose the right one for you.' },
     { step: '2', title: 'Book instantly', desc: 'Choose a time that works for you and book your session.' },
     { step: '3', title: 'Begin your session', desc: 'Join your session online and start feeling better.' },
 ];
