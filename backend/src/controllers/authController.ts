@@ -11,6 +11,7 @@ import { otpVerificationEmail } from '../emails/templates/otpVerification';
 import { userPasswordResetEmail } from '../emails/templates/userPasswordReset';
 import { sendData, sendError } from '../lib/http';
 import { hashToken, tokenMatchesHash } from '../lib/security';
+import { isOriginAllowed } from '../app';
 
 type SerializableUser = {
     _id: unknown;
@@ -49,8 +50,18 @@ const sendOtpEmail = async (email: string, otpCode: string) => {
     return sendEmail({ to: email, subject: tpl.subject, html: tpl.html });
 };
 
-const buildPasswordResetUrl = (token: string) => {
-    const resetUrl = new URL('/reset-password', config.frontendUrl);
+const resolveFrontendUrl = (req?: Request): string => {
+    const configured = String(config.frontendUrl || '').replace(/\/$/, '');
+    const origin = req?.get('origin');
+    const isLocalConfigured = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured);
+    if (origin && isOriginAllowed(origin) && (isLocalConfigured || !configured)) {
+        return origin.replace(/\/$/, '');
+    }
+    return configured;
+};
+
+const buildPasswordResetUrl = (token: string, req?: Request) => {
+    const resetUrl = new URL('/reset-password', resolveFrontendUrl(req));
     resetUrl.searchParams.set('token', token);
     return resetUrl.toString();
 };
@@ -207,7 +218,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
             { expiresIn: '1h' },
         );
 
-        const resetUrl = buildPasswordResetUrl(token);
+        const resetUrl = buildPasswordResetUrl(token, req);
         const resetTpl = userPasswordResetEmail({ resetUrl });
         const emailSent = await sendEmail({ to: user.email, subject: resetTpl.subject, html: resetTpl.html });
 
@@ -246,6 +257,10 @@ export const resetPassword = async (req: Request, res: Response) => {
 
         const salt = await bcrypt.genSalt(10);
         user.password = await bcrypt.hash(password, salt);
+        if (!user.isVerified) {
+            user.isVerified = true;
+            user.set({ otpCode: undefined, otpExpiry: undefined });
+        }
         user.set('refreshToken', undefined);
         await user.save();
 

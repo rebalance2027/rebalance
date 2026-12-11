@@ -39,6 +39,7 @@ export default function ForgotPasswordForm() {
             });
         } catch (err: unknown) {
             const message = getApiErrorMessage(err, 'Failed to send reset email.');
+            setEmailError(message);
             toast({
                 variant: 'error',
                 title: 'Unable to send link',

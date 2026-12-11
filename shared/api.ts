@@ -50,6 +50,7 @@ export const attachApiClientBehavior = (api: ApiClient, refreshPath: string) => 
         const originalRequest = error.config as { url?: string; _retry?: boolean; _csrfRetry?: boolean; headers?: Record<string, string> };
       const requestUrl = String(originalRequest?.url || '');
       const isRefreshRequest = requestUrl.includes(refreshPath);
+      const isAuthCredentialRequest = /\/(login|register|forgot-password|reset-password|verify-otp|resend-otp)(\?|$)/.test(requestUrl);
       const errorCode = error.response?.data?.code;
 
         if (
@@ -72,7 +73,13 @@ export const attachApiClientBehavior = (api: ApiClient, refreshPath: string) => 
           }
         }
 
-        if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isRefreshRequest) {
+        if (
+          error.response?.status === 401
+          && originalRequest
+          && !originalRequest._retry
+          && !isRefreshRequest
+          && !isAuthCredentialRequest
+        ) {
           originalRequest._retry = true;
           try {
             await api.post(refreshPath);

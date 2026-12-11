@@ -41,18 +41,22 @@ export const setTherapistAuthCookies = (res: Response, accessToken: string, refr
 };
 
 export const clearTherapistAuthCookies = (res: Response) => {
-    res.cookie(THERAPIST_ACCESS_COOKIE, '', {
+    const baseOptions = {
         httpOnly: true,
         secure: cookiePolicy.secure,
         sameSite: cookiePolicy.sameSite,
-        ...(cookiePolicy.domain ? { domain: cookiePolicy.domain } : {}),
         expires: new Date(0),
+    };
+    res.cookie(THERAPIST_ACCESS_COOKIE, '', {
+        ...baseOptions,
+        ...(cookiePolicy.domain ? { domain: cookiePolicy.domain } : {}),
     });
     res.cookie(THERAPIST_REFRESH_COOKIE, '', {
-        httpOnly: true,
-        secure: cookiePolicy.secure,
-        sameSite: cookiePolicy.sameSite,
+        ...baseOptions,
         ...(cookiePolicy.domain ? { domain: cookiePolicy.domain } : {}),
-        expires: new Date(0),
     });
+    if (cookiePolicy.domain) {
+        res.cookie(THERAPIST_ACCESS_COOKIE, '', baseOptions);
+        res.cookie(THERAPIST_REFRESH_COOKIE, '', baseOptions);
+    }
 };

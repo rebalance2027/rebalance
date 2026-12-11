@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { NavButton } from '@/components/ui/nav-button';
 import { Logo } from '@/components/ui/logo';
 import { cn } from '@/lib/utils';
+import { clearCsrfTokenCache } from '@/lib/auth';
 import api from '@/lib/api';
 
 type NavbarUser = {
@@ -98,6 +99,7 @@ export function Navbar() {
         } catch {
             // Clearing client navigation state still improves UX if the cookie is already invalid.
         } finally {
+            clearCsrfTokenCache();
             setCurrentUser(null);
             setAuthStatus('guest');
             setMobileMenuOpen(false);

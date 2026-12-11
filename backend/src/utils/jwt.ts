@@ -38,18 +38,22 @@ export const setAuthCookies = (res: Response, accessToken: string, refreshToken:
 };
 
 export const clearAuthCookies = (res: Response) => {
-    res.cookie('accessToken', '', {
+    const baseOptions = {
         httpOnly: true,
         secure: cookiePolicy.secure,
         sameSite: cookiePolicy.sameSite,
-        ...(cookiePolicy.domain ? { domain: cookiePolicy.domain } : {}),
         expires: new Date(0),
+    };
+    res.cookie('accessToken', '', {
+        ...baseOptions,
+        ...(cookiePolicy.domain ? { domain: cookiePolicy.domain } : {}),
     });
     res.cookie('refreshToken', '', {
-        httpOnly: true,
-        secure: cookiePolicy.secure,
-        sameSite: cookiePolicy.sameSite,
+        ...baseOptions,
         ...(cookiePolicy.domain ? { domain: cookiePolicy.domain } : {}),
-        expires: new Date(0),
     });
+    if (cookiePolicy.domain) {
+        res.cookie('accessToken', '', baseOptions);
+        res.cookie('refreshToken', '', baseOptions);
+    }
 };
