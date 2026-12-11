@@ -26,6 +26,7 @@ import {
     listTherapistAccounts,
     createTherapistAccount,
     updateTherapistAccount,
+    deleteTherapistAccount,
 } from '../controllers/adminTherapistAccountController';
 import {
     getAdminAvailabilityRange,
@@ -80,7 +81,9 @@ router.put('/settings/password', validate(authSchemas.updatePassword), updateAdm
 router.route('/therapist-accounts')
     .get(listTherapistAccounts)
     .post(validate(adminSchemas.createTherapistAccount), createTherapistAccount);
-router.put('/therapist-accounts/:id', validate(adminSchemas.updateTherapistAccount), updateTherapistAccount);
+router.route('/therapist-accounts/:id')
+    .put(validate(adminSchemas.updateTherapistAccount), updateTherapistAccount)
+    .delete(deleteTherapistAccount);
 
 router.post('/availability/release-holds', adminReleaseHoldsNow);
 router.get('/availability/:therapistId', getAdminAvailabilityRange);

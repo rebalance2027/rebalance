@@ -317,6 +317,7 @@ export const deleteTherapist = async (req: Request, res: Response) => {
         if (!therapist) {
             return sendError(res, 404, 'Therapist not found', { code: 'THERAPIST_NOT_FOUND' });
         }
+        await TherapistAccount.deleteMany({ therapistId: therapist._id });
         return sendData(res, { success: true, message: 'Therapist deleted' });
     } catch (error) {
         return sendError(res, 500, 'Server error deleting therapist', { code: 'ADMIN_THERAPIST_DELETE_FAILED' });

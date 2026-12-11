@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { KeyRound, Plus, ShieldAlert, ShieldCheck, Search, X } from 'lucide-react';
+import { KeyRound, Plus, ShieldAlert, ShieldCheck, Search, Trash2, X } from 'lucide-react';
 import api from '@/lib/axios';
 import { useToast } from '@/components/ui/toaster';
 import {
@@ -66,6 +66,7 @@ export default function TherapistAccountsPage() {
   const [editLoading, setEditLoading] = useState(false);
   const [editing, setEditing] = useState<TherapistAccount | null>(null);
   const [editForm, setEditForm] = useState({ email: '', status: 'active' as 'active' | 'suspended', password: '' });
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchAll = async () => {
     try {
@@ -207,6 +208,30 @@ export default function TherapistAccountsPage() {
     }
   };
 
+  const deleteAccount = async (account: TherapistAccount) => {
+    if (!window.confirm(`Delete portal account for ${account.email}? They will no longer be able to sign in until a new account is created.`)) {
+      return;
+    }
+    setDeletingId(account._id);
+    try {
+      await api.delete(`/admin/therapist-accounts/${account._id}`);
+      toast({
+        title: 'Therapist account deleted',
+        description: `Removed portal account for ${account.email}.`,
+      });
+      await fetchAll();
+    } catch (e: unknown) {
+      const message = getApiErrorMessage(e, 'Failed to delete therapist account.');
+      toast({
+        variant: 'error',
+        title: 'Unable to delete therapist account',
+        items: [message],
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center bg-neutral-900 p-6 rounded-2xl shadow-sm border border-neutral-800">
@@ -326,12 +351,22 @@ export default function TherapistAccountsPage() {
                     </td>
                     <td className="px-6 py-4 text-neutral-500">{new Date(account.createdAt).toLocaleDateString()}</td>
                     <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => openEdit(account)}
-                        className="px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 transition-colors"
-                      >
-                        Edit
-                      </button>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          onClick={() => openEdit(account)}
+                          className="px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 transition-colors"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => deleteAccount(account)}
+                          disabled={deletingId === account._id}
+                          title="Delete account"
+                          className="p-2 rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-red-400 hover:border-red-500/40 transition-colors disabled:opacity-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

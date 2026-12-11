@@ -19,6 +19,17 @@ export const createTherapistAccountAndInvite = async (options: { therapistId: st
     const therapist = await Therapist.findById(options.therapistId).select('name');
     if (!therapist) return { ok: false as const, error: 'Therapist not found' };
 
+    const existingByEmail = await TherapistAccount.findOne({ email });
+    if (existingByEmail) {
+        const linkedTherapist = await Therapist.findById(existingByEmail.therapistId).select('_id');
+        if (!linkedTherapist) {
+            // Remove orphaned account left behind when an earlier therapist profile was deleted
+            await TherapistAccount.deleteOne({ _id: existingByEmail._id });
+        } else {
+            return { ok: false as const, error: 'Therapist account already exists for this email/therapist' };
+        }
+    }
+
     const password = options.password || generateTempPassword();
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(String(password), salt);

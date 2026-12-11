@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
@@ -13,14 +14,22 @@ import { useToast } from '@/components/ui/toaster';
 const fieldClassName =
     'h-11 rounded-[1rem] border border-border/70 bg-background text-foreground shadow-none placeholder:text-muted-foreground/70 focus-visible:border-primary/35 focus-visible:ring-2 focus-visible:ring-primary/15 transition-all duration-200';
 
-export default function SignupForm() {
+export default function SignupForm({
+    initialName = '',
+    initialEmail = '',
+}: {
+    initialName?: string;
+    initialEmail?: string;
+}) {
     const router = useRouter();
     const { toast } = useToast();
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
+    const [name, setName] = useState(initialName);
+    const [email, setEmail] = useState(initialEmail);
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string }>({});
+    const [submitError, setSubmitError] = useState('');
 
     const validate = () => {
         const nextErrors: { name?: string; email?: string; password?: string } = {};
@@ -62,11 +71,13 @@ export default function SignupForm() {
 
         setSubmitting(true);
         setErrors({});
+        setSubmitError('');
         try {
             await api.post('/auth/register', { name: name.trim(), email: email.trim(), password });
             router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
         } catch (err: unknown) {
             const message = getApiErrorMessage(err, 'Signup failed. Please try again.');
+            setSubmitError(message);
             toast({
                 variant: 'error',
                 title: 'Unable to create account',
@@ -79,6 +90,11 @@ export default function SignupForm() {
 
     return (
         <form onSubmit={handleSignup} noValidate className="space-y-4">
+            {submitError && (
+                <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive">
+                    {submitError}
+                </div>
+            )}
             <div className="space-y-1.5">
                 <label htmlFor="signup-name" className="pl-1 text-sm font-medium text-foreground/90">Full name</label>
                 <Input
@@ -129,24 +145,35 @@ export default function SignupForm() {
                     <label htmlFor="signup-password" className="text-sm font-medium text-foreground/90">Password</label>
                     <span className="text-[12px] text-muted-foreground">8+ characters</span>
                 </div>
-                <Input
-                    id="signup-password"
-                    type="password"
-                    placeholder="Create a password"
-                    autoComplete="new-password"
-                    className={cn(
-                        fieldClassName,
-                        errors.password && 'border-destructive/30 focus-visible:border-destructive/40 focus-visible:ring-destructive/20'
-                    )}
-                    value={password}
-                    onChange={(e) => {
-                        setPassword(e.target.value);
-                        if (errors.password) {
-                            setErrors((current) => ({ ...current, password: undefined }));
-                        }
-                    }}
-                    aria-invalid={Boolean(errors.password)}
-                />
+                <div className="relative">
+                    <Input
+                        id="signup-password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Create a password"
+                        autoComplete="new-password"
+                        className={cn(
+                            fieldClassName,
+                            'pr-10',
+                            errors.password && 'border-destructive/30 focus-visible:border-destructive/40 focus-visible:ring-destructive/20'
+                        )}
+                        value={password}
+                        onChange={(e) => {
+                            setPassword(e.target.value);
+                            if (errors.password) {
+                                setErrors((current) => ({ ...current, password: undefined }));
+                            }
+                        }}
+                        aria-invalid={Boolean(errors.password)}
+                    />
+                    <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                </div>
                 <FieldError message={errors.password} />
             </div>
 

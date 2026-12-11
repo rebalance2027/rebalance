@@ -2,7 +2,7 @@ import { type Request, type Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 
-import { User } from '../models';
+import { Booking, User } from '../models';
 import { clearAuthCookies, generateTokens, setAuthCookies } from '../utils/jwt';
 import { type AuthRequest } from '../middlewares/authMiddleware';
 import config from '../config/env';
@@ -30,6 +30,18 @@ const formatUser = (user: { _id: unknown; name: string; email: string; role: 'us
     email: user.email,
     role: user.role,
 });
+
+const linkGuestBookingsToUser = async (userId: unknown, email: string) => {
+    const normalized = normalizeEmail(email);
+    if (!userId || !normalized) return;
+    await Booking.updateMany(
+        {
+            $or: [{ userId: { $exists: false } }, { userId: null }],
+            'guestContact.email': normalized,
+        },
+        { $set: { userId } }
+    );
+};
 
 const issueSession = async (res: Response, user: { _id: any; role: 'user' | 'admin'; save: () => Promise<unknown>; refreshToken?: string | undefined }) => {
     const { accessToken, refreshToken } = generateTokens(user._id, user.role);
@@ -145,6 +157,9 @@ export const verifyOtp = async (req: Request, res: Response) => {
         });
 
         await issueSession(res, user);
+        await linkGuestBookingsToUser(user._id, user.email).catch((err) => {
+            console.warn('[Auth] Failed to link guest bookings after OTP verify:', err);
+        });
         return sendData(res, formatUser(user));
     } catch (error) {
         console.error('verify otp error', error);
@@ -195,6 +210,9 @@ export const loginUser = async (req: Request, res: Response) => {
         }
 
         await issueSession(res, user);
+        await linkGuestBookingsToUser(user._id, user.email).catch((err) => {
+            console.warn('[Auth] Failed to link guest bookings after login:', err);
+        });
         return sendData(res, formatUser(user));
     } catch (error) {
         console.error('login user error', error);
@@ -263,6 +281,9 @@ export const resetPassword = async (req: Request, res: Response) => {
         }
         user.set('refreshToken', undefined);
         await user.save();
+        await linkGuestBookingsToUser(user._id, user.email).catch((err) => {
+            console.warn('[Auth] Failed to link guest bookings after password reset:', err);
+        });
 
         clearAuthCookies(res);
         return sendData(res, { message: 'Password reset successfully' });

@@ -1806,7 +1806,7 @@ export default function BookingFlow({
                                     </p>
                                     <div className="pt-1">
                                         <a
-                                            href={`/register?email=${encodeURIComponent(bookingDetails.email)}&name=${encodeURIComponent(bookingDetails.name)}`}
+                                            href={`/signup?email=${encodeURIComponent(bookingDetails.email)}&name=${encodeURIComponent(bookingDetails.name)}`}
                                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-background font-bold text-xs shadow-sm hover:opacity-90 active:scale-95 transition-all"
                                         >
                                             <UserPlus className="w-3.5 h-3.5" />

@@ -98,3 +98,14 @@ export const updateTherapistAccount = async (req: Request, res: Response) => {
         return sendError(res, 500, 'Server error updating therapist account', { code: 'THERAPIST_ACCOUNT_UPDATE_FAILED' });
     }
 };
+
+export const deleteTherapistAccount = async (req: Request, res: Response) => {
+    try {
+        const deleted = await TherapistAccount.findByIdAndDelete(req.params.id);
+        if (!deleted) return sendError(res, 404, 'Account not found', { code: 'THERAPIST_ACCOUNT_NOT_FOUND' });
+        return sendData(res, { success: true, message: 'Therapist account deleted' });
+    } catch (error) {
+        console.error('Delete therapist account error:', error);
+        return sendError(res, 500, 'Server error deleting therapist account', { code: 'THERAPIST_ACCOUNT_DELETE_FAILED' });
+    }
+};
