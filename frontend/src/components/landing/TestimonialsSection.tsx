@@ -5,7 +5,7 @@ import { Quote, ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 const TESTIMONIALS = [
     {
         quote: "I've tried three different apps before this. Usually, the therapists feel like they're reading from a script, but the professional I found through ReBalance actually challenged my perspective. I'm finally stopping the 'doom scrolling' cycle and sleeping better.",
-        name: "Kavita I.",
+        initials: "KI",
         location: "Mumbai, MH",
         topic: "Anxiety & Sleep Support",
         rating: 5,
@@ -13,7 +13,7 @@ const TESTIMONIALS = [
     },
     {
         quote: "Running a startup is lonely. I needed someone to talk to who wouldn't judge me for being stressed about payroll. The platform is straightforward, and easy to use and has really helped me to get better at handling my stress.",
-        name: "Rahul Hegde",
+        initials: "RH",
         location: "Bangalore, KA",
         topic: "Executive Stress & Burnout",
         rating: 5,
@@ -21,7 +21,7 @@ const TESTIMONIALS = [
     },
     {
         quote: "I used to get physical shakes before and I did not know the reasons. My therapist walked me through some grounding techniques that actually works. It's not a 'cure,' but I feel way more in control of my body now.",
-        name: "Sarah T.",
+        initials: "ST",
         location: "New Delhi, DL",
         topic: "Performance & Academic Anxiety",
         rating: 5,
@@ -29,7 +29,7 @@ const TESTIMONIALS = [
     },
     {
         quote: "My shift patterns are a nightmare. I appreciate that Rebalance has a clear 24 hour reschedule rule because it forces me to commit to my mental health rather than pushing it off for work and other reasons.",
-        name: "Vikram M.",
+        initials: "VM",
         location: "Mumbai, MH",
         topic: "Healthcare Worker Support",
         rating: 5,
@@ -37,7 +37,7 @@ const TESTIMONIALS = [
     },
     {
         quote: "I was the guy who thought therapy was 'soft.' My wife pushed me to join. After four sessions, I've realized how much anger I was carrying from my old job. It's made me a better father, honestly.",
-        name: "Amit D.",
+        initials: "AD",
         location: "Pune, MH",
         topic: "Cognitive Behavioral Therapy (CBT)",
         rating: 5,
@@ -45,7 +45,7 @@ const TESTIMONIALS = [
     },
     {
         quote: "ReBalance helped me realize it was anxiety, not just boredom. I love that the platform for it is purely for the sessions, no fluff and endless text just high quality professional help.",
-        name: "Riya Sen",
+        initials: "RS",
         location: "Kolkata, WB",
         topic: "Career Transition & Identity",
         rating: 5,
@@ -53,7 +53,7 @@ const TESTIMONIALS = [
     },
     {
         quote: "I tried therapy for the first time and it was an amazing and smooth experience. Loved the care shown by my therapists khushi and will keep coming back",
-        name: "Marcus D.",
+        initials: "MD",
         location: "Chennai, TN",
         topic: "Online Counseling Privacy",
         rating: 5,
@@ -61,7 +61,7 @@ const TESTIMONIALS = [
     },
     {
         quote: "Losing my mom last year was paralyzing. My therapist didn't try to fix me or tell me what is right or wrong, she just sat with me and helped me deal with grief my way. Having that weekly hour is the only reason I'm back at work full time now.",
-        name: "Deepa G.",
+        initials: "DG",
         location: "Hyderabad, TS",
         topic: "Grief & Trauma Recovery",
         rating: 5,
@@ -69,7 +69,7 @@ const TESTIMONIALS = [
     },
     {
         quote: "The thought of walking into a physical clinic made me want to hide. Being able to do this from my room, knowing it's secure and private , made all the difference for me.",
-        name: "Karthik Raja",
+        initials: "KR",
         location: "Kochi, KL",
         topic: "Social Anxiety & Teletherapy",
         rating: 5,
@@ -77,7 +77,7 @@ const TESTIMONIALS = [
     },
     {
         quote: "The therapist I was matched with was super professional and held me accountable. Rebalance makes the process very smooth",
-        name: "Simran K.",
+        initials: "SK",
         location: "Gurgaon, HR",
         topic: "Structured Goal & Habit Tracking",
         rating: 5,
@@ -92,14 +92,6 @@ const MONOGRAM_GRADIENTS = [
     'from-amber-500/15 via-orange-500/10 to-transparent text-amber-800 border-amber-500/20',
     'from-rose-500/15 via-pink-500/10 to-transparent text-rose-800 border-rose-500/20',
 ];
-
-const getInitials = (name: string) => {
-    return name
-        .split(' ')
-        .map(n => n[0])
-        .slice(0, 2)
-        .join('');
-};
 
 export function TestimonialsSection() {
     const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -203,7 +195,6 @@ export function TestimonialsSection() {
                 >
                     {TESTIMONIALS.map((t, idx) => {
                         const gradient = MONOGRAM_GRADIENTS[idx % MONOGRAM_GRADIENTS.length];
-                        const initials = getInitials(t.name);
                         const isCurrent = idx === activeIndex;
 
                         return (
@@ -228,17 +219,10 @@ export function TestimonialsSection() {
                                     </blockquote>
                                 </div>
 
-                                {/* Footer (Reviewer details without photo) */}
+                                {/* Footer (Reviewer initials only) */}
                                 <div className="flex items-center justify-between gap-4 mt-auto border-t border-neutral-100 pt-5 relative z-10">
-                                    <div className="flex items-center gap-3.5">
-                                        <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${gradient} border flex items-center justify-center font-medium text-xs shadow-xs tracking-wider shrink-0`}>
-                                            {initials}
-                                        </div>
-                                        <div>
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <p className="font-semibold text-foreground text-sm tracking-tight">{t.name}</p>
-                                            </div>
-                                        </div>
+                                    <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${gradient} border flex items-center justify-center font-medium text-xs shadow-xs tracking-wider shrink-0`}>
+                                        {t.initials}
                                     </div>
                                 </div>
                             </div>
