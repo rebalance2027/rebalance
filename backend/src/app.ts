@@ -65,8 +65,6 @@ export const createApp = (): Express => {
     const path = require('path');
     app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
 
-    app.use(ensureCsrfCookie);
-    app.use(apiLimiter);
     app.use(cors({
         credentials: true,
         origin: (origin, callback) => {
@@ -78,6 +76,8 @@ export const createApp = (): Express => {
             callback(new ApiError(403, 'Origin is not allowed', { code: 'CORS_NOT_ALLOWED' }));
         },
     }));
+    app.use(ensureCsrfCookie);
+    app.use(apiLimiter);
 
     // Prevent aggressive browser caching of API responses
     app.use((_req, res, next) => {

@@ -4,7 +4,7 @@ export const toastValidationErrors = (toast: ToastFn, items: string[], title = '
   if (!items.length) return;
   toast({
     title,
-    variant: 'destructive',
+    variant: 'error',
     items,
   });
 };
@@ -13,7 +13,7 @@ export const toastApiError = (toast: ToastFn, description: string, title = 'Some
   toast({
     title,
     description,
-    variant: 'destructive',
+    variant: 'error',
   });
 };
 
