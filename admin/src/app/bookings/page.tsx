@@ -40,6 +40,8 @@ interface Booking {
     sessionType: string;
     status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
     meetingLink?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
     createdAt: string;
 }
 
@@ -279,7 +281,17 @@ export default function BookingsPage() {
                 const clientName = (b.userId?.name || b.guestContact?.name || '').toLowerCase();
                 const clientEmail = (b.userId?.email || b.guestContact?.email || '').toLowerCase();
                 const therapistName = (b.therapistId?.name || '').toLowerCase();
-                return clientName.includes(q) || clientEmail.includes(q) || therapistName.includes(q);
+                const bookingRef = (b._id || '').toLowerCase();
+                const orderId = (b.razorpayOrderId || '').toLowerCase();
+                const paymentId = (b.razorpayPaymentId || '').toLowerCase();
+                return (
+                    clientName.includes(q) ||
+                    clientEmail.includes(q) ||
+                    therapistName.includes(q) ||
+                    bookingRef.includes(q) ||
+                    orderId.includes(q) ||
+                    paymentId.includes(q)
+                );
             });
         }
         if (statusFilter !== 'all') list = list.filter((b) => b.status === statusFilter);
@@ -460,7 +472,7 @@ export default function BookingsPage() {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500" />
                         <input
                             type="text"
-                            placeholder="Search client or therapist..."
+                            placeholder="Search client, therapist, or booking ref..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full pl-9 pr-4 py-2 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white placeholder:text-neutral-600 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
@@ -562,6 +574,9 @@ export default function BookingsPage() {
                                                         {!booking.userId && booking.guestContact && (
                                                             <span className="ml-1.5 text-[10px] text-amber-500/80 font-medium uppercase tracking-wide">Guest</span>
                                                         )}
+                                                    </div>
+                                                    <div className="text-[11px] font-mono text-neutral-500 mt-0.5">
+                                                        Ref: {booking._id}
                                                     </div>
                                                 </div>
                                             </div>

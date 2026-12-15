@@ -318,25 +318,7 @@ export const applyCouponToBooking = async (req: AuthRequest, res: Response) => {
             
             await mongoose.model('Coupon').updateOne({ code: coupon.code }, { $inc: { currentUsage: 1 }, $push: { usedBy: bookingEmail } });
 
-            let recipientEmail = booking.guestContact?.email;
-            let recipientName = booking.guestContact?.name || 'there';
-            if (booking.userId) {
-                const user = await User.findById(booking.userId);
-                if (user) {
-                    recipientEmail = user.email;
-                    recipientName = user.name;
-                }
-            }
-
-            if (recipientEmail) {
-                const tpl = bookingConfirmedEmail({
-                    recipientName,
-                    therapistName: therapist.name,
-                    date: booking.date,
-                    time: formatSlotTime(booking.time),
-                });
-                await queueEmail(recipientEmail, tpl.subject, tpl.html);
-            }
+            await sendBookingConfirmedNotification(booking);
 
             return sendData(res, {
                 orderId: `FREE_BOOKING_${booking._id}`,

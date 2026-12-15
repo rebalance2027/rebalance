@@ -214,10 +214,15 @@ export default function BookingFlow({
         };
     }, [sessionTypes, availability, weeklyAvailability]);
 
+    // Keep a ref of the current step so background slot polls don't clear selected time during payment/confirmed
+    const stepRef = useRef(step);
+    stepRef.current = step;
+
     // Periodically re-evaluate date options and slots as time advances
     useEffect(() => {
         const sourceAvailability = weeklyAvailability?.length ? weeklyAvailability : availability || [];
         const interval = setInterval(() => {
+            if (stepRef.current === 'payment' || stepRef.current === 'confirmed') return;
             const freshOptions = buildDateOptions(sourceAvailability);
             setDateOptions(freshOptions);
             if (date) {
@@ -285,20 +290,28 @@ export default function BookingFlow({
                     const slots = filterPastSlots(date, rawSlots);
                     setKnownSlotsMap((prev) => ({ ...prev, [date]: slots }));
                     setLiveSlots(slots);
-                    // Clear selected time if it has passed or is no longer available
-                    setTime((prevTime) => (prevTime && !slots.includes(prevTime) ? '' : prevTime));
+                    // Clear selected time only while still choosing/filling details (never during payment or after confirmation)
+                    if (stepRef.current !== 'payment' && stepRef.current !== 'confirmed') {
+                        setTime((prevTime) => (prevTime && !slots.includes(prevTime) ? '' : prevTime));
+                    }
                 }
             } catch (err) {
                 if ((err as Error).name !== 'AbortError' && active) {
                     const fallback = knownSlotsMap[date] ?? dateOptions.find((o) => o.date === date)?.slots ?? [];
                     const slots = filterPastSlots(date, fallback);
                     setLiveSlots(slots);
-                    setTime((prevTime) => (prevTime && !slots.includes(prevTime) ? '' : prevTime));
+                    if (stepRef.current !== 'payment' && stepRef.current !== 'confirmed') {
+                        setTime((prevTime) => (prevTime && !slots.includes(prevTime) ? '' : prevTime));
+                    }
                 }
             } finally { if (!controller.signal.aborted && active) setFetchingSlots(false); }
         };
         fetchSlots(false);
-        const pollInterval = setInterval(() => { fetchSlots(true); }, 15000);
+        const pollInterval = setInterval(() => {
+            if (stepRef.current !== 'payment' && stepRef.current !== 'confirmed') {
+                fetchSlots(true);
+            }
+        }, 15000);
         return () => { active = false; controller.abort(); clearInterval(pollInterval); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [date, therapistId, dateOptions]);
@@ -1739,7 +1752,8 @@ export default function BookingFlow({
                                         <div>
                                             <p className="text-[9px] text-muted-foreground uppercase tracking-wider font-bold">Date & Time</p>
                                             <p className="text-xs sm:text-sm font-bold text-foreground">
-                                                {new Date(date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {formatSlotTime(time)}
+                                                {new Date(date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                                                {time ? ` · ${formatSlotTime(time)}` : ''}
                                             </p>
                                         </div>
                                     </div>
