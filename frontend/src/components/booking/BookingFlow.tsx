@@ -123,24 +123,6 @@ export default function BookingFlow({
     const [couponStatus, setCouponStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [appliedDiscountData, setAppliedDiscountData] = useState<{ discountPercentage: number; code: string } | null>(null);
     const [applyingCoupon, setApplyingCoupon] = useState(false);
-    
-    const [activeCoupons, setActiveCoupons] = useState<{ code: string; discountPercentage: number }[]>([]);
-    const [loadingCoupons, setLoadingCoupons] = useState(false);
-    const hasFetchedCoupons = useRef(false);
-
-    useEffect(() => {
-        if (showCoupon && !hasFetchedCoupons.current) {
-            hasFetchedCoupons.current = true;
-            setLoadingCoupons(true);
-            fetch(`${API_BASE}/coupons/active`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data.data) setActiveCoupons(data.data);
-                })
-                .catch(console.error)
-                .finally(() => setLoadingCoupons(false));
-        }
-    }, [showCoupon]);
 
     const handleApplyCoupon = useCallback(async (codeToApply?: string | React.MouseEvent) => {
         const code = typeof codeToApply === 'string' ? codeToApply : couponCode;
@@ -1640,33 +1622,6 @@ export default function BookingFlow({
                                             <p className={`text-xs font-bold ${couponStatus.type === 'success' ? 'text-emerald-600' : 'text-destructive'}`}>
                                                 {couponStatus.type === 'success' ? '✓ ' : '✕ '}{couponStatus.message}
                                             </p>
-                                        )}
-                                        {loadingCoupons && !appliedDiscountData && (
-                                            <div className="pt-2 flex items-center gap-2 text-muted-foreground">
-                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                                <span className="text-[10px] font-bold uppercase tracking-wider">Finding offers...</span>
-                                            </div>
-                                        )}
-                                        
-                                        {!loadingCoupons && activeCoupons.length > 0 && !appliedDiscountData && (
-                                            <div className="pt-2">
-                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Available Offers</p>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {activeCoupons.map(coupon => (
-                                                        <button
-                                                            key={coupon.code}
-                                                            type="button"
-                                                            onClick={() => handleApplyCoupon(coupon.code)}
-                                                            disabled={applyingCoupon}
-                                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors text-left"
-                                                        >
-                                                            <Tag className="w-3 h-3 text-primary" />
-                                                            <span className="text-xs font-bold text-primary">{coupon.code}</span>
-                                                            <span className="text-[10px] font-semibold text-primary/70">{coupon.discountPercentage}% OFF</span>
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
                                         )}
                                     </div>
                                 )}
