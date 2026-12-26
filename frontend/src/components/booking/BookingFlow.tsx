@@ -144,11 +144,15 @@ export default function BookingFlow({
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    setOrderData(data.data);
-                    setAppliedDiscountData({ discountPercentage: data.data.discountPercentage, code: data.data.code });
-                    setCouponStatus({ type: 'success', message: `${data.data.discountPercentage}% discount applied!` });
+                    const updatedOrder = unwrapApiData(data) as OrderData & { discountPercentage: number; code: string };
+                    setOrderData((prev) => ({
+                        ...updatedOrder,
+                        keyId: updatedOrder.keyId || prev?.keyId,
+                    }));
+                    setAppliedDiscountData({ discountPercentage: updatedOrder.discountPercentage, code: updatedOrder.code });
+                    setCouponStatus({ type: 'success', message: `${updatedOrder.discountPercentage}% discount applied!` });
                     
-                    if (data.data.amount === 0) {
+                    if (updatedOrder.amount === 0) {
                         setStep('confirmed'); // Skip Razorpay for 100% off
                     }
                 } else {
@@ -550,7 +554,12 @@ export default function BookingFlow({
         }
         if (step === 'payment') {
             if (!orderData) return;
-            const razorpayKey = orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_mocked_key';
+            const razorpayKey = orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+            if (!razorpayKey) {
+                setErrors((p) => ({ ...p, payment: 'Payment gateway configuration is missing. Please refresh and try again.' }));
+                setProcessing(false);
+                return;
+            }
             const opts = {
                 key: razorpayKey,
                 amount: orderData.amount,

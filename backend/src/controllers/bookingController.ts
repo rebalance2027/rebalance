@@ -348,6 +348,7 @@ export const applyCouponToBooking = async (req: AuthRequest, res: Response) => {
             amount: order.amount,
             currency: order.currency,
             bookingId: booking._id,
+            keyId: config.razorpayKeyId,
             discountPercentage: coupon.discountPercentage,
             code: coupon.code
         });
